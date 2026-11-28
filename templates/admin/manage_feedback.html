@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Feedback — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>💬 Farmer Feedback</h1></div>
+    {% if feedback_list %}
+    <div class="grid-2">
+      {% for fb in feedback_list %}
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="stars">{% for i in range(fb.rating) %}★{% endfor %}</div>
+          <small style="color:var(--ink-soft);">{{ fb.created_at.strftime('%d %b %Y') }}</small>
+        </div>
+        <p style="margin:0;">{{ fb.message }}</p>
+        <small style="color:var(--ink-soft);margin-top:8px;display:block;">— {{ fb.farmer.full_name }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card" style="max-width:400px;"><div class="icon">💬</div><p>No feedback yet.</p></div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

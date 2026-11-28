@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SmartSheti AI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-screen" id="loader">
+  <div class="spinner"></div>
+  <!-- translate="no": the brand name stays unchanged -->
+  <p translate="no" style="color:var(--primary);font-weight:600;">SmartSheti AI</p>
+</div>
+
+<!-- Notification bell -- fixed top-right, shows on every page for logged-in farmers only.
+     Admins get their own version included from the admin layout template instead. -->
+{% if current_user.is_authenticated and current_user.get_id().startswith('farmer-') %}
+<div style="position:fixed; top:14px; right:70px; z-index:1001;">
+ {% include 'farmer/_notifications_dropdown.html' %}
+</div>
+{% endif %}
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-wrap">
+  {% for category, message in messages %}
+  <div class="flash flash-{{ category }}">
+    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Global Language Switcher (fixed top-right, visible on all pages) -->
+<!-- translate="no": language names stay unchanged -->
+<!--<div class="global-lang-switcher notranslate" translate="no" id="globalLangSwitcher">
+  <button class="global-lang-btn" onclick="toggleGlobalLang(event)" title="{{ t.common_language }}">
+    <i class="fas fa-globe"></i>
+    <span class="lang-label">
+      {% if lang == 'mr' %}मराठी
+      {% elif lang == 'hi' %}हिंदी
+      {% else %}EN{% endif %}
+    </span>
+    <i class="fas fa-chevron-down lang-arrow" id="langArrow"></i>
+  </button>
+  <div class="global-lang-menu" id="globalLangMenu">
+    <div class="lang-menu-header">🌐 {{ t.lang_select }}</div>
+    <a href="{{ url_for('main.set_language', lang='en', next=request.url) }}"
+       class="global-lang-option {% if lang == 'en' %}active{% endif %}">
+      <span class="lang-flag">🌐</span>
+      <span class="lang-name">English</span>
+      {% if lang == 'en' %}<i class="fas fa-check lang-check"></i>{% endif %}
+    </a>
+    <a href="{{ url_for('main.set_language', lang='hi', next=request.url) }}"
+       class="global-lang-option {% if lang == 'hi' %}active{% endif %}">
+      <span class="lang-flag">🇮🇳</span>
+      <span class="lang-name">हिंदी</span>
+      {% if lang == 'hi' %}<i class="fas fa-check lang-check"></i>{% endif %}
+    </a>
+    <a href="{{ url_for('main.set_language', lang='mr', next=request.url) }}"
+       class="global-lang-option {% if lang == 'mr' %}active{% endif %}">
+      <span class="lang-flag">🇮🇳</span>
+      <span class="lang-name">मराठी</span>
+      {% if lang == 'mr' %}<i class="fas fa-check lang-check"></i>{% endif %}
+    </a>
+  </div>
+</div>
+-->
+<!-- Logout confirmation modal -->
+<div id="logoutModal" class="modal-overlay" style="display:none;">
+  <div class="card" style="max-width:360px;margin:15% auto;text-align:center;">
+    <h3 style="margin-bottom:10px;">{{ t.logout_title }}</h3>
+    <p style="margin-bottom:20px;color:var(--ink-soft);">{{ t.logout_msg }}</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn" onclick="closeLogoutModal()">{{ t.common_cancel }}</button>
+      <a id="logoutConfirmLink" href="#" class="btn btn-primary">{{ t.nav_logout }}</a>
+    </div>
+  </div>
+</div>
+
+{% block body %}{% endblock %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+<script>
+// Global Language Switcher Toggle
+function toggleGlobalLang(e) {
+  e.stopPropagation();
+  const menu  = document.getElementById('globalLangMenu');
+  const arrow = document.getElementById('langArrow');
+  const isOpen = menu.classList.contains('show');
+  menu.classList.toggle('show', !isOpen);
+  arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+// Close when clicking outside
+document.addEventListener('click', function(e) {
+  const switcher = document.getElementById('globalLangSwitcher');
+  if (switcher && !switcher.contains(e.target)) {
+    document.getElementById('globalLangMenu').classList.remove('show');
+    document.getElementById('langArrow').style.transform = 'rotate(0deg)';
+  }
+});
+
+function openLogoutModal(url) {
+  document.getElementById('logoutConfirmLink').setAttribute('href', url);
+  document.getElementById('logoutModal').style.display = 'block';
+}
+function closeLogoutModal() {
+  document.getElementById('logoutModal').style.display = 'none';
+}
+function toggleSidebar() {
+    const sidebar = document.querySelector(".sidebar");
+    const overlay = document.querySelector(".sidebar-overlay");
+
+    if (sidebar && overlay) {
+        sidebar.classList.toggle("show");
+        overlay.classList.toggle("show");
+    }
+}
+
+// Close sidebar after clicking a menu item
+document.querySelectorAll(".sidebar a").forEach(link => {
+    link.addEventListener("click", () => {
+        const sidebar = document.querySelector(".sidebar");
+        const overlay = document.querySelector(".sidebar-overlay");
+
+        if (sidebar && overlay) {
+            sidebar.classList.remove("show");
+            overlay.classList.remove("show");
+        }
+    });
+});
+
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

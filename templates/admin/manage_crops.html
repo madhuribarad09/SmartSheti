@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Manage Crops — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>🌱 Manage Crops</h1></div>
+
+    <!-- Add crop form -->
+    <div class="card" style="margin-bottom:22px;">
+      <h2 style="margin-bottom:18px;">Add New Crop</h2>
+      <form method="POST" action="{{ url_for('admin.manage_crops') }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
+          <div class="form-group">
+            <label>Crop Name</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Wheat" required>
+          </div>
+          <div class="form-group">
+            <label>Season</label>
+            <input type="text" name="season" class="form-control" placeholder="e.g. Rabi">
+          </div>
+          <div class="form-group">
+            <label>Average Yield</label>
+            <input type="text" name="avg_yield" class="form-control" placeholder="e.g. 30 quintal/acre">
+          </div>
+          <div class="form-group">
+            <label>Water Requirement</label>
+            <input type="text" name="water_requirement" class="form-control" placeholder="e.g. Medium">
+          </div>
+          <div class="form-group">
+            <label>Market Demand</label>
+            <input type="text" name="market_demand" class="form-control" placeholder="e.g. High">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Crop</button>
+      </form>
+    </div>
+
+    <!-- Crops table -->
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>Season</th><th>Avg Yield</th>
+            <th>Water Requirement</th><th>Market Demand</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in crops %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ c.name }}</strong></td>
+            <td>{{ c.season or '—' }}</td>
+            <td>{{ c.avg_yield or '—' }}</td>
+            <td>{{ c.water_requirement or '—' }}</td>
+            <td>{{ c.market_demand or '—' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.delete_crop', crop_id=c.id) }}"
+                    onsubmit="return confirm('Delete this crop?');">
+                <button type="submit" class="btn btn-sm btn-danger">
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="text-align:center;color:var(--ink-soft);">No crops added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

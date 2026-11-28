@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}Reports — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>📄 Reports</h1>
+    </div>
+
+    <!-- Tabs -->
+    <div class="report-tabs">
+      <button class="tab-btn" data-tab="all">All Reports</button>
+      <button class="tab-btn" data-tab="crop">Crop Recommendation</button>
+      <button class="tab-btn" data-tab="fertilizer">Fertilizer</button>
+      <button class="tab-btn" data-tab="yield">Yield Prediction</button>
+      <button class="tab-btn" data-tab="disease">Disease Detection</button>
+    </div>
+
+    <!-- All Reports (combined, read-only) -->
+    <div class="tab-panel" id="tab-all">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Type</th><th>Farmer</th><th>Detail</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            {% for row in combined %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><span class="badge badge-green">{{ row.type }}</span></td>
+              <td>{{ row.farmer }}</td>
+              <td>{{ row.detail }}</td>
+              <td>{{ row.date.strftime('%d %b %Y') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--ink-soft);">No reports recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Crop Recommendation -->
+    <div class="tab-panel" id="tab-crop" style="display:none;">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Farmer</th><th>Crop</th><th>Confidence</th><th>N</th><th>P</th><th>K</th><th>pH</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for r in recs %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ r.farmer.full_name }}</td>
+              <td><strong>{{ r.recommended_crop }}</strong></td>
+              <td><span class="badge badge-green">{{ r.confidence_score }}%</span></td>
+              <td>{{ r.nitrogen }}</td>
+              <td>{{ r.phosphorus }}</td>
+              <td>{{ r.potassium }}</td>
+              <td>{{ r.ph }}</td>
+              <td>{{ r.created_at.strftime('%d %b %Y') }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.delete_report', report_type='recommendation', report_id=r.id) }}"
+                      onsubmit="return confirm('Delete this recommendation report? This cannot be undone.');">
+                  <input type="hidden" name="active_tab" value="crop">
+                  <button type="submit" class="btn-icon-delete" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10" style="text-align:center;color:var(--ink-soft);">No recommendations recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Fertilizer -->
+    <div class="tab-panel" id="tab-fertilizer" style="display:none;">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Farmer</th><th>Crop</th><th>Fertilizer</th><th>Dosage</th><th>Stage</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for f in fertilizers %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ f.farmer.full_name }}</td>
+              <td><strong>{{ f.crop_name }}</strong></td>
+              <td>{{ f.recommended_fertilizer }}</td>
+              <td>{{ f.dosage or '—' }}</td>
+              <td>{{ f.application_stage or '—' }}</td>
+              <td>{{ f.created_at.strftime('%d %b %Y') }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.delete_report', report_type='fertilizer', report_id=f.id) }}"
+                      onsubmit="return confirm('Delete this fertilizer report? This cannot be undone.');">
+                  <input type="hidden" name="active_tab" value="fertilizer">
+                  <button type="submit" class="btn-icon-delete" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--ink-soft);">No fertilizer recommendations recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Yield Prediction -->
+    <div class="tab-panel" id="tab-yield" style="display:none;">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Farmer</th><th>Crop</th><th>Predicted Yield</th><th>Season</th><th>Confidence</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for y in yields %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ y.farmer.full_name }}</td>
+              <td><strong>{{ y.crop_name }}</strong></td>
+              <td>{{ y.predicted_yield }} {{ y.yield_unit or '' }}</td>
+              <td>{{ y.season or '—' }}</td>
+              <td>
+                {% if y.confidence_score %}
+                <span class="badge badge-green">{{ (y.confidence_score * 100) | round(1) }}%</span>
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ y.created_at.strftime('%d %b %Y') }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.delete_report', report_type='yield', report_id=y.id) }}"
+                      onsubmit="return confirm('Delete this yield prediction? This cannot be undone.');">
+                  <input type="hidden" name="active_tab" value="yield">
+                  <button type="submit" class="btn-icon-delete" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--ink-soft);">No yield predictions recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Disease Detection -->
+    <div class="tab-panel" id="tab-disease" style="display:none;">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Farmer</th><th>Crop</th><th>Detected Disease</th><th>Confidence</th><th>Severity</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for d in diseases %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ d.farmer.full_name }}</td>
+              <td><strong>{{ d.crop_name }}</strong></td>
+              <td>{{ d.detected_disease }}</td>
+              <td><span class="badge badge-green">{{ d.confidence_score }}%</span></td>
+              <td>{{ d.severity or '—' }}</td>
+              <td>{{ d.created_at.strftime('%d %b %Y') }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.delete_report', report_type='disease', report_id=d.id) }}"
+                      onsubmit="return confirm('Delete this disease detection report? This cannot be undone.');">
+                  <input type="hidden" name="active_tab" value="disease">
+                  <button type="submit" class="btn-icon-delete" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--ink-soft);">No disease detections recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<style>
+  .report-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 8px 16px;
+    border: 1px solid #ddd;
+    background: #f5f5f5;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover {
+    background: #e8f5e9;
+  }
+  .tab-btn.active {
+    background: #2e7d32;
+    color: white;
+    border-color: #2e7d32;
+  }
+
+  .btn-icon-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: #fdecea;
+    color: #d32f2f;
+    border: 1px solid #f5c6c2;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s ease;
+  }
+  .btn-icon-delete:hover {
+    background: #d32f2f;
+    color: white;
+    border-color: #d32f2f;
+    transform: scale(1.05);
+  }
+</style>
+
+<script>
+  function activateTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+
+    const btn = document.querySelector('.tab-btn[data-tab="' + tabName + '"]');
+    const panel = document.getElementById('tab-' + tabName);
+    if (btn && panel) {
+      btn.classList.add('active');
+      panel.style.display = 'block';
+    }
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
+
+  // On page load, check for ?tab=xxx in the URL (set after a delete
+  // redirect) and open that tab instead of always defaulting to "all"
+  document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedTab = params.get('tab') || 'all';
+    activateTab(requestedTab);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+{% block title %}Fertilizer Recommendation — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== Layout ===== */
+.fert-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 22px;
+}
+@media (max-width: 900px) { .fert-layout { grid-template-columns: 1fr; } }
+
+/* ===== Crop Selector ===== */
+.fert-panel {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+.fert-panel h3 {
+  font-size: 0.88rem;
+  color: var(--primary-dark);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ===== NPK Input Form ===== */
+.npk-form {
+  background: linear-gradient(135deg, #E8F5E9, #F1F8E9);
+  border: 1px solid #C8E6C9;
+  border-radius: var(--radius-md);
+  padding: 22px;
+  margin-bottom: 22px;
+}
+.npk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 14px 0;
+}
+@media (max-width: 600px) { .npk-grid { grid-template-columns: 1fr; } }
+.npk-input-wrap label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.npk-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid #C8E6C9;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  background: #fff;
+}
+.npk-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46,125,50,0.12);
+}
+
+/* ===== Deficiency Alert ===== */
+.deficiency-alert {
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.deficiency-alert.high {
+  background: #FFEBEE;
+  border: 1px solid #FFCDD2;
+  border-left: 5px solid #C62828;
+}
+.deficiency-alert.medium {
+  background: #FFF8E1;
+  border: 1px solid #FFE082;
+  border-left: 5px solid #F9A825;
+}
+.def-icon { font-size: 1.8rem; flex-shrink: 0; }
+.def-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+.def-bar-wrap {
+  display: flex; align-items: center; gap: 10px; margin-top: 6px;
+}
+.def-bar {
+  flex: 1; height: 8px;
+  background: #EEE; border-radius: 100px; overflow: hidden;
+}
+.def-bar-fill {
+  height: 100%; border-radius: 100px;
+  transition: width 1s ease;
+}
+.def-bar-label { font-size: 0.72rem; color: var(--ink-soft); white-space: nowrap; }
+
+/* ===== Schedule Cards ===== */
+.schedule-card {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+.schedule-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.schedule-header .stage-num {
+  width: 28px; height: 28px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.schedule-header .stage-name { font-weight: 700; font-size: 0.95rem; }
+.schedule-header .stage-days { font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
+
+.fert-table { width: 100%; border-collapse: collapse; }
+.fert-table th {
+  background: var(--accent);
+  color: var(--primary-dark);
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+.fert-table td {
+  padding: 12px 16px;
+  border-top: 1px solid #EEF3EC;
+  font-size: 0.88rem;
+  vertical-align: top;
+}
+.fert-table tr:hover td { background: #FAFDF9; }
+.nutrient-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--primary-dark);
+}
+
+/* ===== Micronutrient Cards ===== */
+.micro-card {
+  background: #F3E5F5;
+  border: 1px solid #CE93D8;
+  border-left: 5px solid #6A1B9A;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.micro-name { font-weight: 700; color: #4A148C; font-size: 0.95rem; }
+.micro-symptom {
+  font-size: 0.82rem;
+  color: #6A1B9A;
+  margin: 4px 0;
+  font-style: italic;
+}
+.micro-method { font-size: 0.85rem; color: var(--ink); margin: 0; }
+
+/* ===== Organic Cards ===== */
+.organic-card {
+  background: #E8F5E9;
+  border: 1px solid #A5D6A7;
+  border-left: 5px solid #2E7D32;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.organic-name { font-weight: 700; color: var(--primary-dark); font-size: 0.95rem; }
+.organic-dose { font-size: 0.82rem; color: var(--primary); margin: 2px 0; font-weight: 600; }
+.organic-benefit { font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
+
+/* ===== Deficiency Guide ===== */
+.def-guide-card {
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  border-left: 5px solid;
+}
+.def-guide-name { font-weight: 700; font-size: 0.92rem; }
+.def-guide-symptom { font-size: 0.8rem; font-style: italic; color: var(--ink-soft); margin: 4px 0; }
+.def-guide-remedy { font-size: 0.83rem; color: var(--ink); margin: 0; }
+
+/* ===== Tips ===== */
+.tips-box {
+  background: linear-gradient(135deg, #E8F5E9, #F1F8E9);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  border: 1px solid #C8E6C9;
+  margin-top: 20px;
+}
+.tip-row {
+  display: flex; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #C8E6C9;
+  font-size: 0.88rem;
+}
+.tip-row:last-child { border-bottom: none; }
+.tip-n {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ===== Crop selector button ===== */
+.crop-select-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.crop-select-btn:hover {
+  background: var(--accent);
+  border-color: var(--secondary);
+}
+.crop-select-btn.active {
+  background: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>💊 Fertilizer Recommendation</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+<div class="fert-layout">
+
+    <!-- LEFT: Crop Selector -->
+    <div class="fert-panel">
+        <h3>🌾 Select Your Crop</h3>
+        <form method="POST" id="crop-form">
+            {% for key, crop in all_crops.items() %}
+            <button type="submit" name="crop" value="{{ key }}"
+                class="crop-select-btn {{ 'active' if key == selected_crop }}">
+                {{ crop.icon }} {{ key|replace('_', ' ')|title }}
+            </button>
+            {% endfor %}
+
+            <!-- Hidden crop field, used only when the "Analyze Deficiency"
+                 button re-submits this same form via JS (see submitAnalysis
+                 below) -- keeps whichever crop is already selected. Named
+                 differently from the crop-select buttons above (which use
+                 name="crop") to avoid any ambiguity about which value Flask
+                 reads when both are present in the same submission. -->
+            <input type="hidden" name="crop_hidden" id="h-crop" value="{{ selected_crop or '' }}">
+
+            <!-- Hidden NPK values passed along. FIX: these used to always
+                 stay at 0 because nothing ever copied the visible NPK
+                 inputs into them before submit -- see submitAnalysis(). -->
+            <input type="hidden" name="nitrogen" id="h-n" value="{{ n_have if n_have else 0 }}">
+            <input type="hidden" name="phosphorus" id="h-p" value="{{ p_have if p_have else 0 }}">
+            <input type="hidden" name="potassium"  id="h-k" value="{{ k_have if k_have else 0 }}">
+        </form>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid #EEF3EC;">
+          <p style="font-size:0.78rem;color:var(--ink-soft);text-align:center;">
+            💡 Select a crop to get complete fertilizer schedule, micronutrient guide and organic options.
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div>
+
+        {% if not result %}
+        <!-- Welcome State -->
+        <div class="card" style="text-align:center;padding:50px 30px;">
+          <div style="font-size:3.5rem;margin-bottom:16px;">💊</div>
+          <h2>Get Your Fertilizer Plan</h2>
+          <p>Select your crop from the left panel to get a complete fertilizer schedule including stage-wise doses, micronutrients, and organic options.</p>
+          <p style="font-size:0.85rem;margin-top:10px;">You can also enter your current soil NPK values to see which nutrients are deficient.</p>
+        </div>
+
+        {% else %}
+        <!-- Crop Header -->
+        <div class="card" style="background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;margin-bottom:22px;">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div style="font-size:3rem;">{{ result.icon }}</div>
+            <div>
+              <div style="font-size:0.75rem;opacity:0.8;text-transform:uppercase;letter-spacing:.05em;">Fertilizer Plan for</div>
+              <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;">{{ selected_crop|title }}</div>
+              <div style="font-size:0.85rem;opacity:0.85;margin-top:4px;">
+                Season: {{ result.season }} &nbsp;|&nbsp;
+                N: {{ result.npk_required.N }} kg &nbsp;|&nbsp;
+                P: {{ result.npk_required.P }} kg &nbsp;|&nbsp;
+                K: {{ result.npk_required.K }} kg per acre
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Soil Test Input -->
+        <div class="npk-form">
+          <h3 style="margin-bottom:4px;color:var(--primary-dark);">🧪 Enter Your Soil Test Values (Optional)</h3>
+          <p style="font-size:0.85rem;margin-bottom:0;">If you have soil test report, enter current NPK values to see deficiency analysis.</p>
+          <div class="npk-grid">
+            <div class="npk-input-wrap">
+              <label>🌱 Nitrogen (N) kg/acre</label>
+              <input type="number" id="soil-n" class="npk-input" placeholder="e.g. 60" min="0" max="300"
+                     value="{{ n_have if n_have else '' }}">
+            </div>
+            <div class="npk-input-wrap">
+              <label>💜 Phosphorus (P) kg/acre</label>
+              <input type="number" id="soil-p" class="npk-input" placeholder="e.g. 30" min="0" max="200"
+                     value="{{ p_have if p_have else '' }}">
+            </div>
+            <div class="npk-input-wrap">
+              <label>🟤 Potassium (K) kg/acre</label>
+              <input type="number" id="soil-k" class="npk-input" placeholder="e.g. 25" min="0" max="200"
+                     value="{{ k_have if k_have else '' }}">
+            </div>
+          </div>
+          <button onclick="submitAnalysis()" class="btn btn-primary btn-sm">
+            <i class="fas fa-flask"></i> Analyze Deficiency
+          </button>
+        </div>
+
+        <!-- Deficiency Results -- now rendered server-side from the
+             `deficiencies` list computed by calculate_deficiency() in
+             routes/fertilizer.py, so what's displayed always matches
+             what actually got saved to the database. -->
+        {% if n_have or p_have or k_have %}
+        <div style="margin-bottom:22px;">
+          <h3 style="margin-bottom:14px;">⚠️ Nutrient Deficiency Analysis</h3>
+
+          {% if not deficiencies %}
+          <div class="card" style="background:#E8F5E9;border:1px solid #A5D6A7;padding:18px;text-align:center;">
+            <div style="font-size:2rem;margin-bottom:8px;">✅</div>
+            <strong style="color:var(--primary-dark);">Your soil NPK levels are adequate for this crop!</strong>
+            <p style="font-size:0.85rem;margin-top:6px;">Follow the stage-wise schedule below for best results.</p>
+          </div>
+          {% else %}
+            {% for d in deficiencies %}
+            {% set guide = deficiency_guide[d.nutrient] %}
+            {% set pct = ((d.have / d.need) * 100) | round | int if d.need else 100 %}
+            <div class="deficiency-alert {{ 'high' if d.severity == 'High' else 'medium' }}">
+              <div class="def-icon">{{ guide.icon }}</div>
+              <div style="flex:1;">
+                <div class="def-title">
+                  {{ '🔴' if d.severity == 'High' else '🟡' }}
+                  {{ guide.name }} Deficiency — {{ 'Severe' if d.severity == 'High' else 'Moderate' }}
+                </div>
+                <div style="font-size:0.82rem;color:var(--ink-soft);margin-bottom:8px;">
+                  You have: <strong>{{ d.have }} kg</strong> | Crop needs: <strong>{{ d.need }} kg</strong>
+                </div>
+                <div class="def-bar-wrap">
+                  <div class="def-bar">
+                    <div class="def-bar-fill" style="width:{{ [pct, 100] | min }}%;background:{{ '#C62828' if d.severity == 'High' else '#F9A825' }};"></div>
+                  </div>
+                  <span class="def-bar-label">{{ pct }}% of requirement</span>
+                </div>
+                <p style="font-size:0.83rem;margin-top:8px;margin-bottom:0;">✅ <strong>Fix:</strong> {{ guide.remedy }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Stage-wise Fertilizer Schedule -->
+        <h3 style="margin-bottom:16px;">📅 Stage-wise Fertilizer Schedule</h3>
+        {% for stage in result.schedule %}
+        <div class="schedule-card">
+          <div class="schedule-header">
+            <div class="stage-num">{{ loop.index }}</div>
+            <div>
+              <div class="stage-name">{{ stage.stage }}</div>
+              <div class="stage-days">⏰ {{ stage.days }}</div>
+            </div>
+          </div>
+          <table class="fert-table">
+            <thead>
+              <tr>
+                <th>Fertilizer</th>
+                <th>Dose</th>
+                <th>Nutrient</th>
+                <th>How to Apply</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in stage.fertilizers %}
+              <tr>
+                <td><strong>{{ f.name }}</strong></td>
+                <td><span class="badge badge-green">{{ f.dose }}</span></td>
+                <td><span class="nutrient-badge">{{ f.nutrient }}</span></td>
+                <td>{{ f.method }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endfor %}
+
+        <!-- Micronutrients -->
+        {% if result.micronutrients %}
+        <h3 style="margin:22px 0 14px;">🔬 Micronutrient Guide</h3>
+        {% for m in result.micronutrients %}
+        <div class="micro-card">
+          <div class="micro-name">{{ m.name }} — {{ m.dose }}</div>
+          <div class="micro-symptom">⚠️ Deficiency sign: {{ m.symptom }}</div>
+          <p class="micro-method">✅ {{ m.method }}</p>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <!-- Organic Options -->
+        {% if result.organic %}
+        <h3 style="margin:22px 0 14px;">🌿 Organic Fertilizer Options</h3>
+        {% for o in result.organic %}
+        <div class="organic-card">
+          <div class="organic-name">{{ o.name }}</div>
+          <div class="organic-dose">📦 Dose: {{ o.dose }}</div>
+          <p class="organic-benefit">✅ {{ o.benefit }}</p>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <!-- Expert Tips -->
+        <div class="tips-box">
+          <h3 style="margin-bottom:14px;color:var(--primary-dark);">
+            💡 Expert Tips
+          </h3>
+          {% for tip in result.tips %}
+          <div class="tip-row">
+            <div class="tip-n">{{ loop.index }}</div>
+            <span>{{ tip }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Deficiency Quick Guide (always visible) -->
+        <div style="margin-top:28px;">
+          <h3 style="margin-bottom:16px;">🔍 Nutrient Deficiency Quick Guide</h3>
+          <p style="font-size:0.88rem;color:var(--ink-soft);margin-bottom:16px;">
+            Identify nutrient deficiency by looking at your crop leaves:
+          </p>
+          <div class="grid-2">
+            {% for key, def in deficiency_guide.items() %}
+            <div class="def-guide-card" style="border-color:{{ def.color }};">
+              <div class="def-guide-name">{{ def.icon }} {{ def.name }}</div>
+              <div class="def-guide-symptom">{{ def.symptom }}</div>
+              <p class="def-guide-remedy">✅ {{ def.remedy }}</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// FIX: this used to only run a client-side-only preview that never
+// reached the server, which is why nitrogen/phosphorus/potassium were
+// always saved as 0 regardless of what was typed here. Now it copies the
+// visible NPK values into the hidden fields inside crop-form and submits
+// that form for real, so Flask (and the database) gets the actual values.
+function submitAnalysis() {
+  const n = document.getElementById('soil-n').value;
+  const p = document.getElementById('soil-p').value;
+  const k = document.getElementById('soil-k').value;
+
+  if (!n && !p && !k) {
+    alert('Please enter at least one soil NPK value.');
+    return;
+  }
+
+  document.getElementById('h-n').value = n || 0;
+  document.getElementById('h-p').value = p || 0;
+  document.getElementById('h-k').value = k || 0;
+  document.getElementById('h-crop').value = "{{ selected_crop or '' }}";
+
+  document.getElementById('crop-form').submit();
+}
+</script>
+{% endblock %}

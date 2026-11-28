@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}{{ t.history_title }} — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>📋 {{ t.history_title }}</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    {% if entries %}
+
+    <div class="history-tabs">
+      <button class="history-tab active" data-filter="all">
+        All <span class="tab-count">{{ entries|length }}</span>
+      </button>
+      <button class="history-tab" data-filter="Crop Recommendation">
+        🌱 Crop Recommendation
+      </button>
+      <button class="history-tab" data-filter="Disease Detection">
+        🍃 Disease Detection
+      </button>
+      <button class="history-tab" data-filter="Yield Prediction">
+        📈 Yield Prediction
+      </button>
+      <button class="history-tab" data-filter="Fertilizer">
+        💊 Fertilizer
+      </button>
+    </div>
+
+    <!-- NEW: PDF + Clear buttons (they follow the active tab) -->
+    <div class="history-actions">
+      <a href="{{ url_for('farmer.download_history_pdf') }}" class="btn-pdf" id="pdfBtn">
+        📄 Download PDF
+      </a>
+      <button type="button" class="btn-clear" id="clearBtn" onclick="clearHistory()">
+        🗑️ <span id="clearLabel">Clear All</span>
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="historyTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Type</th>
+            <th>{{ t.history_crop }}</th>
+            <th>Details</th>
+            <th>{{ t.history_confidence }}</th>
+            <th>{{ t.history_date }}</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in entries %}
+          <tr class="history-row" data-type="{{ e.type }}">
+            <td>{{ loop.index }}</td>
+            <td>{{ e.icon }} {{ e.type }}</td>
+            <td><strong>{{ e.title }}</strong></td>
+            <td>{{ e.detail }}{% if e.extra %} — {{ e.extra }}{% endif %}</td>
+            <td>
+              {% if e.confidence is not none %}
+                <span class="badge badge-green">{{ e.confidence }}%</span>
+              {% elif e.type == 'Fertilizer' %}
+                <span class="badge badge-green">Rule-based</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>{{ e.date.strftime('%d %b %Y') }}</td>
+            <td>
+              <button type="button" class="btn-delete" title="Delete"
+                      data-type="{{ e.type }}"
+                      data-ids="{{ e.ids | join(',') }}"
+                      onclick="deleteEntry(this)">🗑️</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p id="noResultsMsg" style="display:none; padding:20px; text-align:center; color:#888;">
+        No records found for this filter.
+      </p>
+    </div>
+
+<div style="margin-top:16px;">
+  <a href="{{ url_for('farmer.recommend') }}" class="btn btn-primary btn-sm" id="newActionBtn">
+    <i class="fas fa-plus"></i> <span id="newActionLabel">{{ t.dash_new_rec }}</span>
+  </a>
+</div>
+
+    {% else %}
+    <div class="empty-state card" style="max-width:400px;">
+      <div class="icon">📋</div>
+      <p>{{ t.history_no_data }}</p>
+      <a href="{{ url_for('farmer.recommend') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-brain"></i> {{ t.dash_new_rec }}
+      </a>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+<style>
+  .history-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .history-tab {
+    background: #f1f5f0;
+    border: 1px solid #dde5dc;
+    color: #2f4a2f;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .history-tab:hover {
+    background: #e4ede2;
+  }
+  .history-tab.active {
+    background: #2f6b2f;
+    border-color: #2f6b2f;
+    color: #fff;
+  }
+  .tab-count {
+    background: rgba(255,255,255,0.25);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    margin-left: 4px;
+  }
+  .history-tab.active .tab-count {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* Keep badges on one line */
+  .badge { white-space: nowrap; }
+  .badge-neutral {
+    display: inline-block;
+    background: #eef1ee;
+    color: #4a5a4a;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* NEW: action buttons */
+  .history-actions { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .btn-pdf, .btn-clear {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .btn-pdf   { background: #1b6b2f; color: #fff; }
+  .btn-pdf:hover { background: #155524; }
+  .btn-clear { background: #fdecea; color: #c62828; }
+  .btn-clear:hover { background: #f9d6d2; }
+  .btn-delete { background: none; border: none; cursor: pointer; font-size: 18px; }
+  .btn-delete:hover { transform: scale(1.2); }
+</style>
+
+<script>
+  let currentFilter = 'all';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const tabs = document.querySelectorAll('.history-tab');
+    const rows = document.querySelectorAll('.history-row');
+    const noResultsMsg = document.getElementById('noResultsMsg');
+    const newActionBtn = document.getElementById('newActionBtn');
+    const newActionLabel = document.getElementById('newActionLabel');
+    const pdfBtn = document.getElementById('pdfBtn');
+    const clearLabel = document.getElementById('clearLabel');
+    const pdfBase = "{{ url_for('farmer.download_history_pdf') }}";
+
+    // Map each filter type to its own route + button label
+    const actionMap = {
+      'all':                  { url: "{{ url_for('farmer.recommend') }}",  label: "New Recommendation" },
+      'Crop Recommendation':  { url: "{{ url_for('farmer.recommend') }}",  label: "New Recommendation" },
+      'Disease Detection':    { url: "{{ url_for('disease.disease_detection') }}", label: "New Detection" },
+      'Yield Prediction':     { url: "{{ url_for('yield_pred.yield_prediction') }}", label: "New Prediction" },
+      'Fertilizer':           { url: "{{ url_for('fertilizer.fertilizer') }}", label: "New Fertilizer Check" }
+    };
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const filter = tab.getAttribute('data-filter');
+        currentFilter = filter;
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+          if (filter === 'all' || row.getAttribute('data-type') === filter) {
+            row.style.display = '';
+            visibleCount++;
+          } else {
+            row.style.display = 'none';
+          }
+        });
+
+        noResultsMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+
+        // Update the button to match the active tab
+        const action = actionMap[filter] || actionMap['all'];
+        newActionBtn.setAttribute('href', action.url);
+        newActionLabel.textContent = action.label;
+
+        // PDF and Clear buttons follow the active tab
+        pdfBtn.setAttribute('href',
+          filter === 'all' ? pdfBase : pdfBase + '?type=' + encodeURIComponent(filter));
+        clearLabel.textContent = filter === 'all' ? 'Clear All' : 'Clear ' + filter;
+      });
+    });
+  });
+
+  // ---- Delete one entry ----
+  async function deleteEntry(btn) {
+    if (!confirm("Delete this history entry?")) return;
+    try {
+      const res = await fetch("{{ url_for('farmer.delete_history_entry') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: btn.dataset.type,
+          ids: btn.dataset.ids.split(",").map(Number)
+        })
+      });
+      const data = await res.json();
+      if (data.success) location.reload();
+      else alert("Could not delete. Please try again.");
+    } catch (err) {
+      alert("Could not delete. Please try again.");
+    }
+  }
+
+  // ---- Clear all (or only the active tab's type) ----
+  async function clearHistory() {
+    const label = currentFilter === 'all' ? 'ALL history' : 'all "' + currentFilter + '" history';
+    if (!confirm("Delete " + label + "? This cannot be undone.")) return;
+    try {
+      const res = await fetch("{{ url_for('farmer.clear_history') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: currentFilter === 'all' ? 'All' : currentFilter })
+      });
+      const data = await res.json();
+      if (data.success) location.reload();
+      else alert("Could not clear history. Please try again.");
+    } catch (err) {
+      alert("Could not clear history. Please try again.");
+    }
+  }
+</script>
+
+{% endblock %}

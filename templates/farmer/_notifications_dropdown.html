@@ -1,0 +1,141 @@
+<div class="notif-bell-wrapper">
+  <button id="notifBellBtn" class="notif-bell-btn" aria-label="{{ t.nav_notifications }}">
+    <i class="fa-solid fa-bell"></i>
+    <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+  </button>
+
+  <div id="notifDropdown" class="notif-dropdown glass-panel" style="display:none;">
+    <div class="notif-dropdown-header">
+      <span>{{ t.nav_notifications }}</span>
+      <button id="notifMarkAllBtn" class="notif-mark-all">{{ t.notif_mark_all }}</button>
+    </div>
+    <div id="notifList" class="notif-list" data-none="{{ t.notif_none }}">
+      <div class="notif-empty">{{ t.common_loading }}</div>
+    </div>
+    <a href="{{ url_for('notifications.all_notifications') }}" class="notif-view-all">{{ t.notif_view_all }}</a>
+  </div>
+</div>
+
+<style>
+  .notif-bell-wrapper { position: relative; display: inline-block; }
+  .notif-bell-btn {
+    background: none; border: none; cursor: pointer; position: relative;
+    font-size: 1.2rem; color: inherit; padding: 8px;
+  }
+  .notif-badge {
+    position: absolute; top: 2px; right: 2px; background: #e53935; color: #fff;
+    border-radius: 999px; font-size: 0.65rem; padding: 1px 5px; font-weight: 600;
+  }
+  .notif-dropdown {
+    position: absolute; right: 0; top: 42px; width: 340px; max-height: 420px;
+    overflow-y: auto; z-index: 1000; border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.3);
+  }
+  .notif-dropdown-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .notif-mark-all { background: none; border: none; color: #2e7d32; font-size: 0.8rem; cursor: pointer; }
+  .notif-list { padding: 4px 0; }
+  .notif-item {
+    display: block; padding: 10px 16px; border-bottom: 1px solid rgba(0,0,0,0.05);
+    text-decoration: none; color: inherit; cursor: pointer;
+  }
+  .notif-item.unread { background: rgba(46, 125, 50, 0.06); }
+  .notif-item-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+  .notif-item-msg { font-size: 0.8rem; color: #555; }
+  .notif-item-time { font-size: 0.7rem; color: #999; margin-top: 4px; }
+  .notif-empty { padding: 20px; text-align: center; color: #999; font-size: 0.85rem; }
+  .notif-view-all {
+    display: block; text-align: center; padding: 10px; font-size: 0.82rem;
+    color: #2e7d32; text-decoration: none; font-weight: 600;
+  }
+</style>
+
+<script>
+(function () {
+  const bellBtn = document.getElementById('notifBellBtn');
+  const dropdown = document.getElementById('notifDropdown');
+  const badge = document.getElementById('notifBadge');
+  const list = document.getElementById('notifList');
+  const markAllBtn = document.getElementById('notifMarkAllBtn');
+
+  const TXT_NONE = list.dataset.none;
+  const ALL_URL  = "{{ url_for('notifications.all_notifications') }}";
+
+  const TYPE_ICONS = {
+    weather: '⛅', fertilizer: '🌱', calendar: '📅',
+    disease: '🍃', scheme: '🏛️', admin_broadcast: '📢', system: '🔔'
+  };
+
+  async function fetchNotifications() {
+    try {
+      const res = await fetch("{{ url_for('notifications.api_recent') }}");
+      const data = await res.json();
+      renderBadge(data.unread_count);
+      renderList(data.notifications);
+    } catch (e) {
+      console.error('Notification fetch failed', e);
+    }
+  }
+
+  function renderBadge(count) {
+    if (count > 0) {
+      badge.style.display = 'inline-block';
+      badge.textContent = count > 9 ? '9+' : count;
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  function renderList(items) {
+    if (!items.length) {
+      list.innerHTML = '<div class="notif-empty">' + TXT_NONE + '</div>';
+      return;
+    }
+    list.innerHTML = items.map(n => `
+      <a href="#" data-id="${n.id}" data-url="${n.action_url || ''}"
+         class="notif-item ${n.is_read ? '' : 'unread'}">
+        <div class="notif-item-title">${TYPE_ICONS[n.type] || '🔔'} ${n.title}</div>
+        <div class="notif-item-msg">${n.message}</div>
+        <div class="notif-item-time">${n.created_at}</div>
+      </a>
+    `).join('');
+  }
+
+  // The read endpoint only accepts POST, so mark as read via fetch,
+  // then go to the notification's link (or the full list).
+  list.addEventListener('click', async (e) => {
+    const item = e.target.closest('.notif-item');
+    if (!item) return;
+    e.preventDefault();
+    try {
+      await fetch('/notifications/read/' + item.dataset.id, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+    } catch (err) { /* still navigate */ }
+    window.location.href = item.dataset.url || ALL_URL;
+  });
+
+  bellBtn.addEventListener('click', () => {
+    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!bellBtn.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.style.display = 'none';
+    }
+  });
+
+  markAllBtn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    await fetch("{{ url_for('notifications.mark_all') }}", { method: 'POST' });
+    fetchNotifications();
+  });
+
+  fetchNotifications();
+  setInterval(fetchNotifications, 60000); // poll every 60s
+})();
+</script>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Farmer Login — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <div class="glass-card auth-card">
+    <a href="{{ url_for('main.home') }}" class="brand"><span class="leaf">🌱</span> SmartSheti AI</a>
+    <p class="auth-sub">Welcome back, Farmer! Login to your dashboard.</p>
+    <form method="POST" action="{{ url_for('auth.farmer_login') }}">
+      <div class="form-group">
+        <label><i class="fas fa-envelope"></i> Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label><i class="fas fa-lock"></i> Password</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-sign-in-alt"></i> Login</button>
+    </form>
+    <p class="form-hint"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a></p>
+    <p class="form-hint">New farmer? <a href="{{ url_for('auth.register') }}">Create account</a></p>
+    <p class="form-hint" style="margin-top:8px;"><a href="{{ url_for('auth.admin_login') }}">Admin Login →</a></p>
+  </div>
+</div>
+{% endblock %}

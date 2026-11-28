@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}Crop Recommendation — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+.wx-status {
+  display:flex; align-items:center; justify-content:space-between;
+  background:#E3F2FD; border:1px solid #BBDEFB; border-radius:10px;
+  padding:10px 16px; margin-bottom:16px; font-size:0.85rem; color:#1565C0;
+  flex-wrap:wrap; gap:8px;
+}
+.wx-badge {
+  background:#2E7D32; color:#fff; font-size:0.62rem; font-weight:700;
+  padding:2px 7px; border-radius:100px; margin-left:6px; vertical-align:middle;
+}
+.soil-scan-card {
+  border: 2px dashed var(--secondary);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🧠 AI Crop Recommendation</h1>
+    </div>
+
+    {% if not result %}
+
+    <!-- ═══════════ Soil Photo Scan (Optional, Groq Vision) ═══════════ -->
+    <div class="card soil-scan-card" style="max-width:760px;margin-bottom:20px;">
+      <h3 style="margin-bottom:6px;"><i class="fas fa-camera" style="color:var(--primary);"></i> Scan Soil Photo (Optional)</h3>
+      <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:14px;">
+        Upload a clear photo of your soil and AI will estimate Nitrogen, Phosphorus, Potassium and pH
+        to auto-fill the form below. This is a rough estimate — a lab test is always more accurate.
+      </p>
+      <input type="file" id="soil-image-input" accept="image/jpeg,image/jpg,image/png,image/webp"
+             style="display:none;" onchange="handleSoilImage(this)">
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('soil-image-input').click()">
+        <i class="fas fa-upload"></i> Upload Soil Photo
+      </button>
+      <span id="soil-scan-status" style="margin-left:12px;font-size:0.85rem;"></span>
+      <div id="soil-preview" style="margin-top:12px;display:none;">
+        <img id="soil-preview-img" src="" style="max-width:220px;border-radius:10px;border:2px solid var(--secondary);">
+      </div>
+    </div>
+
+    <div class="card" style="max-width:760px;">
+      <div class="page-header">
+        <h2>Enter Your Soil & Climate Data</h2>
+        <p>Soil test results plus local climate values (auto-filled below) give you an instant AI recommendation.</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('farmer.recommend') }}">
+
+        <!-- Live weather status strip -->
+        <div id="wx-status" class="wx-status">
+          <span id="wx-status-text"><i class="fas fa-spinner fa-spin"></i> Fetching live weather for {{ weather_city }}...</span>
+          <button type="button" id="wx-refresh" class="btn btn-outline btn-sm" style="display:none;">
+            <i class="fas fa-sync-alt"></i> Refresh Weather
+          </button>
+        </div>
+
+        <div class="input-grid">
+          <div class="form-group">
+            <label><i class="fas fa-flask"></i> Nitrogen (N) kg/ha</label>
+            <input type="number" step="0.1" name="nitrogen" class="form-control" placeholder="e.g. 80" min="0" max="200" required>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-flask"></i> Phosphorus (P) kg/ha</label>
+            <input type="number" step="0.1" name="phosphorus" class="form-control" placeholder="e.g. 50" min="0" max="200" required>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-flask"></i> Potassium (K) kg/ha</label>
+            <input type="number" step="0.1" name="potassium" class="form-control" placeholder="e.g. 40" min="0" max="250" required>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-thermometer-half"></i> Temperature (°C)
+              <span id="wx-badge-temp" class="wx-badge" style="display:none;">live</span></label>
+            <input type="number" step="0.1" name="temperature" id="in-temperature" class="form-control" placeholder="e.g. 25.5" min="0" max="50" required>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-tint"></i> Humidity (%)
+              <span id="wx-badge-humidity" class="wx-badge" style="display:none;">live</span></label>
+            <input type="number" step="0.1" name="humidity" id="in-humidity" class="form-control" placeholder="e.g. 70" min="0" max="100" required>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-cloud-rain"></i> Rainfall (mm)</label>
+            <input type="number" step="0.1" name="rainfall" id="in-rainfall" class="form-control" placeholder="e.g. 150" min="0" max="500" required>
+            <p style="font-size:0.75rem;color:var(--ink-soft);margin-top:4px;margin-bottom:0;">
+              Enter your area's typical <strong>total rainfall for this growing season</strong> (in mm) —
+              not today's rainfall. Ask locally or check your district's seasonal average if unsure.
+            </p>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-vial"></i> Soil pH</label>
+            <input type="number" step="0.01" name="ph" class="form-control" placeholder="e.g. 6.5" min="0" max="14" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:10px;"><i class="fas fa-magic"></i> Get AI Recommendation</button>
+      </form>
+    </div>
+
+    <!-- Soil Guide -->
+    <div class="card" style="max-width:760px;margin-top:24px;">
+      <h3 style="margin-bottom:16px;"><i class="fas fa-info-circle" style="color:var(--primary);"></i> Typical Value Ranges</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Parameter</th><th>Low</th><th>Medium</th><th>High</th></tr></thead>
+          <tbody>
+            <tr><td>Nitrogen (N)</td><td>&lt; 40</td><td>40–80</td><td>&gt; 80</td></tr>
+            <tr><td>Phosphorus (P)</td><td>&lt; 25</td><td>25–50</td><td>&gt; 50</td></tr>
+            <tr><td>Potassium (K)</td><td>&lt; 20</td><td>20–50</td><td>&gt; 50</td></tr>
+            <tr><td>Rainfall (season total)</td><td>&lt; 60 mm</td><td>60–150 mm</td><td>&gt; 150 mm</td></tr>
+            <tr><td>pH</td><td>&lt; 5.5 (Acidic)</td><td>5.5–7.5 (Ideal)</td><td>&gt; 7.5 (Alkaline)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Result -->
+    <div style="max-width:760px;">
+      <div class="result-banner" style="margin-bottom:24px;">
+        <h2>AI Recommended Crop</h2>
+        <div class="crop-name">🌾 {{ result.crop }}</div>
+
+        {% set conf_label = 'High' if result.confidence >= 60 else ('Medium' if result.confidence >= 35 else 'Fair') %}
+        {% set conf_color = '#2E7D32' if result.confidence >= 60 else ('#F9A825' if result.confidence >= 35 else '#EF6C00') %}
+        <div style="margin-top:8px;font-size:0.9rem;opacity:0.9;">
+          AI Suitability: <strong style="color:{{ conf_color }};">{{ conf_label }}</strong>
+          <span style="opacity:0.75;">({{ result.confidence }}% match score)</span>
+        </div>
+
+        <div class="confidence-bar" style="margin-top:10px;">
+          <div class="fill" id="conf-bar" data-confidence="{{ result.confidence }}" style="width:0%"></div>
+        </div>
+        <div class="result-grid">
+          <div class="result-tile"><div class="k">Season</div><div class="v">{{ result.season }}</div></div>
+          <div class="result-tile"><div class="k">Expected Yield</div><div class="v">{{ result.yield_ }}</div></div>
+          <div class="result-tile"><div class="k">Market Demand</div><div class="v">{{ result.demand }}</div></div>
+          <div class="result-tile"><div class="k">Water Need</div><div class="v">{{ result.water }}</div></div>
+          <div class="result-tile"><div class="k">Profit Estimate</div><div class="v">{{ result.profit }}</div></div>
+          <div class="result-tile"><div class="k">Confidence</div><div class="v">{{ result.confidence }}%</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h3><i class="fas fa-lightbulb" style="color:var(--primary);"></i> Why This Crop?</h3>
+        <p style="margin:10px 0 0;">{{ result.reason }}</p>
+      </div>
+
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a href="{{ url_for('farmer.recommend') }}" class="btn btn-outline"><i class="fas fa-redo"></i> New Recommendation</a>
+        <a href="{{ url_for('farmer.history') }}" class="btn btn-primary"><i class="fas fa-history"></i> View All History</a>
+      </div>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ═══════════ Live Weather Auto-Fetch (GPS-first, district fallback) ═══════════
+// FIX: rainfall is no longer auto-filled from live weather. Live weather
+// APIs report near-instant precipitation (almost always ~0 unless it's
+// raining right now), but the crop model was trained on seasonal/monthly
+// rainfall totals -- feeding it live rainfall was sending near-zero,
+// out-of-distribution values regardless of the farmer's real climate.
+// Temperature and humidity ARE reasonable as live values, so those still
+// auto-fill; rainfall is left for the farmer to enter themselves, with a
+// hint explaining what number is expected (see the form above).
+let wxRequestId = 0; // guards against a slow, stale request overwriting a newer result
+
+function fetchWeatherByCity() {
+  return fetch(`/farmer/weather/api?city={{ weather_city|urlencode }}`).then(r => r.json());
+}
+
+function fetchWeatherByCoords(lat, lon) {
+  return fetch(`/farmer/weather/api/by-coords?lat=${lat}&lon=${lon}`).then(r => r.json());
+}
+
+function applyWeatherResult(data, requestId) {
+  const statusText = document.getElementById('wx-status-text');
+  const refreshBtn = document.getElementById('wx-refresh');
+  if (!statusText || requestId !== wxRequestId) return;
+
+  if (data.success) {
+    document.getElementById('in-temperature').value = data.temperature;
+    document.getElementById('in-humidity').value = data.humidity;
+    // rainfall intentionally NOT auto-filled -- see note above
+
+    ['temp', 'humidity'].forEach(id => {
+      const badge = document.getElementById('wx-badge-' + id);
+      if (badge) badge.style.display = 'inline-block';
+    });
+
+    statusText.innerHTML = `<i class="fas fa-check-circle"></i> Temperature & humidity auto-filled for ${data.city}. Please enter your season's rainfall manually below.`;
+  } else {
+    statusText.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Couldn't fetch weather (${data.error}). Please enter values manually.`;
+  }
+
+  refreshBtn.disabled = false;
+  refreshBtn.style.display = 'inline-flex';
+}
+
+function fallbackToDistrict(requestId) {
+  const statusText = document.getElementById('wx-status-text');
+  if (!statusText || requestId !== wxRequestId) return;
+
+  statusText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Using your profile location instead...';
+  fetchWeatherByCity()
+    .then(data => applyWeatherResult(data, requestId))
+    .catch(() => applyWeatherResult({ success: false, error: 'Weather service unavailable' }, requestId));
+}
+
+function fetchLiveWeather() {
+  const statusText = document.getElementById('wx-status-text');
+  const refreshBtn = document.getElementById('wx-refresh');
+  if (!statusText) return; // result page has no form, skip
+
+  const thisRequestId = ++wxRequestId;
+
+  statusText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting your location...';
+  refreshBtn.disabled = true;
+  refreshBtn.style.display = 'none';
+
+  if (!navigator.geolocation) {
+    fallbackToDistrict(thisRequestId);
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      if (thisRequestId !== wxRequestId) return;
+      fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude)
+        .then(data => applyWeatherResult(data, thisRequestId))
+        .catch(() => fallbackToDistrict(thisRequestId));
+    },
+    () => fallbackToDistrict(thisRequestId), // permission denied or unavailable
+    { timeout: 8000 }
+  );
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  fetchLiveWeather();
+  const refreshBtn = document.getElementById('wx-refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', fetchLiveWeather);
+
+  // Animate confidence bar on result page
+  const confBar = document.getElementById('conf-bar');
+  if (confBar) {
+    const conf = confBar.getAttribute('data-confidence');
+    setTimeout(() => { confBar.style.width = conf + '%'; }, 100);
+  }
+});
+
+// ═══════════ Soil Photo Scan (Groq Vision) ═══════════
+async function handleSoilImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const statusEl = document.getElementById('soil-scan-status');
+  const preview = document.getElementById('soil-preview');
+  const previewImg = document.getElementById('soil-preview-img');
+
+  if (file.size > 10 * 1024 * 1024) {
+    statusEl.innerHTML = '<i class="fas fa-exclamation-triangle" style="color:#C62828;"></i> File too large (max 10MB).';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = e => { previewImg.src = e.target.result; preview.style.display = 'block'; };
+  reader.readAsDataURL(file);
+
+  statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing soil photo...';
+
+  const formData = new FormData();
+  formData.append('soil_image', file);
+
+  try {
+    const res = await fetch("{{ url_for('farmer.soil_scan') }}", { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (data.success) {
+      const r = data.result;
+      document.querySelector('input[name="nitrogen"]').value = r.nitrogen;
+      document.querySelector('input[name="phosphorus"]').value = r.phosphorus;
+      document.querySelector('input[name="potassium"]').value = r.potassium;
+      document.querySelector('input[name="ph"]').value = r.ph;
+      statusEl.innerHTML = `<i class="fas fa-check-circle" style="color:#2E7D32;"></i> Estimated: ${r.soil_type}. ${r.confidence_note}`;
+    } else {
+      statusEl.innerHTML = `<i class="fas fa-exclamation-triangle" style="color:#C62828;"></i> ${data.error}`;
+    }
+  } catch (e) {
+    statusEl.innerHTML = '<i class="fas fa-exclamation-triangle" style="color:#C62828;"></i> Upload failed. Please try again.';
+  }
+}
+</script>
+{% endblock %}

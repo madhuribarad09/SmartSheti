@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="notif-page">
+  <h2>Admin Alerts</h2>
+
+  {% if notifications %}
+    <div class="notif-page-list">
+      {% for n in notifications %}
+        <a href="{{ url_for('notifications.mark_one_admin_read', notification_id=n.id) }}"
+           class="notif-page-item {{ 'unread' if not n.is_read else '' }}">
+          <div class="notif-page-title">{{ n.title }}</div>
+          <div class="notif-page-msg">{{{ n.created_at | ist }}{ n.message }}</div>
+          <div class="notif-page-time"></div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="notif-empty">No alerts.</p>
+  {% endif %}
+</div>
+
+<style>
+  .notif-page { max-width: 640px; margin: 0 auto; padding: 20px; }
+  .notif-page-list { display: flex; flex-direction: column; gap: 8px; }
+  .notif-page-item {
+    display: block; padding: 14px 16px; border-radius: 12px;
+    background: rgba(255,255,255,0.7); text-decoration: none; color: inherit;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .notif-page-item.unread { background: rgba(46,125,50,0.08); border-color: rgba(46,125,50,0.2); }
+  .notif-page-title { font-weight: 600; margin-bottom: 4px; }
+  .notif-page-msg { font-size: 0.9rem; color: #555; }
+  .notif-page-time { font-size: 0.75rem; color: #999; margin-top: 6px; }
+</style>
+{% endblock %}

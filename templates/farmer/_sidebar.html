@@ -1,0 +1,94 @@
+<aside class="sidebar">
+  <div class="brand"><span class="leaf">🌱</span> SmartSheti AI</div>
+
+  <div class="nav-section-label">{{ t.nav_main_menu }}</div>
+  <nav>
+
+    <!-- ── Main Menu ── -->
+    <a href="{{ url_for('farmer.dashboard') }}" class="{{ 'active' if request.endpoint == 'farmer.dashboard' }}">
+      <i class="fas fa-home"></i> {{ t.nav_dashboard }}
+    </a>
+
+    <a href="{{ url_for('farmer.recommend') }}" class="{{ 'active' if request.endpoint == 'farmer.recommend' }}">
+      <i class="fas fa-brain"></i> {{ t.nav_crop_rec }}
+    </a>
+
+    <a href="{{ url_for('disease.disease_detection') }}"
+      class="{{ 'active' if request.endpoint == 'disease.disease_detection' }}">
+      <i class="fas fa-leaf"></i> {{ t.nav_disease }}
+    </a>
+
+    <a href="{{ url_for('yield_pred.yield_prediction') }}"
+      class="{{ 'active' if request.endpoint in ['yield_pred.yield_prediction','yield_pred.yield_ai_mode'] }}">
+      <i class="fas fa-chart-line"></i> {{ t.nav_yield }}
+    </a>
+
+    <a href="{{ url_for('fertilizer.fertilizer') }}"
+      class="{{ 'active' if request.endpoint == 'fertilizer.fertilizer' }}">
+      <i class="fas fa-pills"></i> {{ t.nav_fertilizer }}
+    </a>
+
+    <!-- ── AI Tools ── -->
+    <div class="nav-section-label">{{ t.nav_ai_tools }}</div>
+
+    <a href="{{ url_for('chatbot.chat') }}" class="{{ 'active' if request.endpoint == 'chatbot.chat' }}">
+      <i class="fas fa-robot"></i> {{ t.nav_ai_assistant }}
+    </a>
+
+    <a href="{{ url_for('weather.weather') }}" class="{{ 'active' if request.endpoint == 'weather.weather' }}">
+      <i class="fas fa-cloud-sun"></i> {{ t.nav_weather }}
+    </a>
+
+    <a href="{{ url_for('calendar.crop_calendar') }}"
+      class="{{ 'active' if request.endpoint == 'calendar.crop_calendar' }}">
+      <i class="fas fa-calendar-alt"></i> {{ t.nav_calendar }}
+    </a>
+
+    <!-- ── Activity ── -->
+    <div class="nav-section-label">{{ t.nav_activity }}</div>
+
+    <a href="{{ url_for('farmer.history') }}" class="{{ 'active' if request.endpoint == 'farmer.history' }}">
+      <i class="fas fa-history"></i> {{ t.nav_history }}
+    </a>
+
+    <a href="{{ url_for('notifications.all_notifications') }}"
+      class="{{ 'active' if request.endpoint == 'notifications.all_notifications' }}">
+      <i class="fas fa-bell"></i> {{ t.nav_notifications }}
+      {% set notif_count = notifications_count if notifications_count is defined else 0 %}
+      {% if notif_count > 0 %}
+      <span style="margin-left:auto;background:#C62828;color:#fff;
+                   border-radius:100px;padding:1px 8px;font-size:0.68rem;
+                   font-weight:700;">{{ notif_count }}</span>
+      {% endif %}
+    </a>
+
+    <!-- ── Account ── -->
+    <div class="nav-section-label">{{ t.nav_account }}</div>
+
+    <a href="{{ url_for('farmer.profile') }}" class="{{ 'active' if request.endpoint == 'farmer.profile' }}">
+      <i class="fas fa-user"></i> {{ t.nav_profile }}
+    </a>
+
+    <!-- ── Resources ── -->
+    <div class="nav-section-label">{{ t.nav_resources }}</div>
+
+    <a href="{{ url_for('farmer.crop_info') }}" class="{{ 'active' if request.endpoint == 'farmer.crop_info' }}">
+      <i class="fas fa-seedling"></i> {{ t.nav_crop_info }}
+    </a>
+
+    <a href="{{ url_for('farmer.schemes') }}" class="{{ 'active' if request.endpoint == 'farmer.schemes' }}">
+      <i class="fas fa-landmark"></i> {{ t.nav_schemes }}
+    </a>
+
+    <a href="{{ url_for('farmer.feedback') }}" class="{{ 'active' if request.endpoint == 'farmer.feedback' }}">
+      <i class="fas fa-comment"></i> {{ t.nav_feedback }}
+    </a>
+
+    <a href="{{ url_for('auth.logout') }}"
+   data-confirm="{{ t.logout_msg | default('Are you sure you want to logout?') }}"
+   onclick="return confirm(this.dataset.confirm);">
+  <i class="fas fa-sign-out-alt"></i> {{ t.nav_logout }}
+</a>
+
+  </nav>
+</aside>

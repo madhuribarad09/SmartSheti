@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Manage Farmers — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>👨‍🌾 Manage Farmers</h1></div>
+    <form method="GET" class="search-bar">
+      <input type="text" name="q" class="form-control" placeholder="Search by name or email..." value="{{ q }}">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Search</button>
+    </form>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>District</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for f in farmers %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ f.full_name }}</strong></td>
+            <td>{{ f.email }}</td>
+            <td>{{ f.district or '—' }}</td>
+            <td>{{ f.created_at.strftime('%d %b %Y') }}</td>
+            <td>
+              {% if f.is_active_account %}
+                <span class="badge badge-green">Active</span>
+              {% else %}
+                <span class="badge badge-red">Disabled</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.toggle_farmer', farmer_id=f.id) }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-danger' if f.is_active_account else 'btn-outline' }}">
+                  {{ 'Disable' if f.is_active_account else 'Enable' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="text-align:center;color:var(--ink-soft);">No farmers found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

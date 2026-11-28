@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>👋 {{ t.dash_welcome }}, {{ current_user.full_name.split()[0] }}!</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="grid-4" style="margin-bottom:28px;">
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-seedling"></i></div>
+        <div><div class="num">{{ total_recs }}</div><div class="label">{{ t.dash_total_rec }}</div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-map-marker-alt"></i></div>
+        <div><div class="num" style="font-size:1rem;">{{ current_user.district or '—' }}</div><div class="label">{{ t.dash_your_district }}</div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-brain"></i></div>
+        <div><div class="num">98%</div><div class="label">{{ t.dash_ai_accuracy }}</div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-bell"></i></div>
+        <div><div class="num">{{ notifications|length }}</div><div class="label">{{ t.dash_notifications }}</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Recent Recommendations -->
+      <div>
+        <div class="page-header">
+          <h2>{{ t.dash_recent_rec }}</h2>
+        </div>
+        {% if recent %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t.history_crop }}</th>
+                <th>{{ t.history_confidence }}</th>
+                <th>{{ t.history_date }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in recent %}
+              <tr>
+                <td><strong>{{ r.recommended_crop }}</strong></td>
+                <td><span class="badge badge-green">{{ r.confidence_score }}%</span></td>
+                <td>{{ r.created_at.strftime('%d %b %Y') }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <a href="{{ url_for('farmer.history') }}" class="btn btn-outline btn-sm" style="margin-top:14px;">
+          {{ t.dash_view_all }}
+        </a>
+        {% else %}
+        <div class="empty-state card">
+          <div class="icon">🌾</div>
+          <p>{{ t.dash_no_rec }}</p>
+          <a href="{{ url_for('farmer.recommend') }}" class="btn btn-primary btn-sm">
+            {{ t.dash_first_rec }}
+          </a>
+        </div>
+        {% endif %}
+
+        <!-- Weather shortcut -->
+        <a href="{{ url_for('weather.weather') }}" class="card dash-side-card" style="text-decoration:none;margin-top:20px;">
+          <div class="dash-side-icon">🌤️</div>
+          <div>
+            <strong>{{ t.dash_weather_title or 'Check Today’s Weather' }}</strong>
+            <p style="font-size:0.83rem;margin:2px 0 0;color:var(--ink-soft);">
+              {{ t.dash_weather_desc or 'Plan irrigation and spraying with the latest forecast for your district.' }}
+            </p>
+          </div>
+        </a>
+
+        <!-- Farming tip -->
+        <div class="card dash-side-card" style="margin-top:16px;">
+          <div class="dash-side-icon">💡</div>
+          <div>
+            <strong>{{ t.dash_tip_title or 'Farming Tip' }}</strong>
+            <p style="font-size:0.83rem;margin:2px 0 0;color:var(--ink-soft);">
+              {{ t.dash_tip_text or 'Test your soil every season. Knowing its NPK and pH levels helps you choose the right crop and avoid wasting fertilizer.' }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notifications -->
+      <div>
+        <div class="page-header">
+          <h2>{{ t.dash_notifications }}</h2>
+        </div>
+        <div class="card dash-notif-card">
+          {% if notifications %}
+            {% for n in notifications %}
+            <div class="notif-item dash-notif" onclick="toggleDashNotif(this)">
+              <div class="notif-dot"></div>
+              <div style="flex:1;min-width:0;">
+                <strong style="font-size:0.9rem;">{{ n.title }}</strong>
+                <p class="dash-notif-msg" style="font-size:0.83rem;margin:2px 0 0;">
+                  {{ n.message }}
+                </p>
+                <div class="dash-notif-footer">
+                  <small style="color:var(--ink-soft);">{{ n.created_at.strftime('%d %b %Y') }}</small>
+                  <span class="dash-notif-toggle"
+                        data-more="{{ t.read_more or 'Read more' }}"
+                        data-less="{{ t.show_less or 'Show less' }}">
+                    {{ t.read_more or 'Read more' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <div class="icon">🔔</div>
+              <p>{{ t.dash_no_notif }}</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div><!-- /grid-2 -->
+
+    <!-- Quick Actions -->
+    <div style="margin-top:28px;">
+      <h2 style="margin-bottom:16px;">{{ t.dash_quick_actions }}</h2>
+      <div class="grid-4">
+        <a href="{{ url_for('farmer.recommend') }}" class="card" style="text-align:center;text-decoration:none;">
+          <div style="font-size:2rem;margin-bottom:10px;">🧠</div>
+          <strong>{{ t.dash_new_rec }}</strong>
+        </a>
+        <a href="{{ url_for('farmer.history') }}" class="card" style="text-align:center;text-decoration:none;">
+          <div style="font-size:2rem;margin-bottom:10px;">📋</div>
+          <strong>{{ t.dash_view_history }}</strong>
+        </a>
+        <a href="{{ url_for('farmer.schemes') }}" class="card" style="text-align:center;text-decoration:none;">
+          <div style="font-size:2rem;margin-bottom:10px;">🏛️</div>
+          <strong>{{ t.dash_govt_schemes }}</strong>
+        </a>
+        <a href="{{ url_for('farmer.feedback') }}" class="card" style="text-align:center;text-decoration:none;">
+          <div style="font-size:2rem;margin-bottom:10px;">💬</div>
+          <strong>{{ t.dash_give_feedback }}</strong>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+  /* Notifications: expandable + scrollable card */
+  .dash-notif-card {
+    max-height: 460px;
+    overflow-y: auto;
+  }
+
+  .dash-notif { cursor: pointer; }
+
+  .dash-notif-msg {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dash-notif.open .dash-notif-msg {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+
+  .dash-notif-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  .dash-notif-toggle {
+    color: #1b6b2f;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* Left column filler cards */
+  .dash-side-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .dash-side-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+</style>
+
+<script>
+  function toggleDashNotif(el) {
+    const toggle = el.querySelector('.dash-notif-toggle');
+    el.classList.toggle('open');
+    toggle.textContent = el.classList.contains('open')
+      ? toggle.dataset.less
+      : toggle.dataset.more;
+  }
+
+  // Hide "Read more" when the message already fits in 2 lines
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.dash-notif').forEach(el => {
+      const msg = el.querySelector('.dash-notif-msg');
+      if (msg.scrollHeight <= msg.clientHeight + 1) {
+        el.querySelector('.dash-notif-toggle').style.display = 'none';
+        el.style.cursor = 'default';
+        el.removeAttribute('onclick');
+      }
+    });
+  });
+</script>
+{% endblock %}

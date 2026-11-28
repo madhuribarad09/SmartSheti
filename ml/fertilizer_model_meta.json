@@ -1,0 +1,35 @@
+{
+  "feature_order": [
+    "Temparature",
+    "Humidity",
+    "Moisture",
+    "Nitrogen",
+    "Potassium",
+    "Phosphorous",
+    "N_to_P",
+    "N_to_K",
+    "P_to_K",
+    "NPK_sum",
+    "temp_humidity",
+    "moisture_deficit",
+    "Soil Type_enc",
+    "Crop Type_enc",
+    "soil_crop_combo_enc"
+  ],
+  "classes": [
+    "10-26-26",
+    "14-35-14",
+    "17-17-17",
+    "20-20",
+    "28-28",
+    "DAP",
+    "Urea"
+  ],
+  "metrics": {
+    "top1_accuracy": 0.19292444444444445,
+    "top3_accuracy": 0.5135377777777778
+  },
+  "n_train_rows": 637500,
+  "n_val_rows": 112500,
+  "model_type": "xgboost_v2_engineered_features"
+}

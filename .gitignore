@@ -1,0 +1,46 @@
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+connect.env
+config.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+env/
+smartsheti_312/
+disease_venv/
+
+# IDE
+.vscode/
+
+# Logs and generated files
+*.log
+calibrate_output.txt
+translation_cache.json
+
+# Local database files
+instance/
+*.db
+
+# User uploads
+uploads/
+
+# Datasets
+dataset/
+
+
+# ML backups and training datasets
+ml/backup_*/
+ml/fertilizer_dataset/
+ml/new_dataset/
+
+# Python cache
+ml/**/__pycache__/
+
+

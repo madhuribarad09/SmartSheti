@@ -1,0 +1,10 @@
+{
+  "results": {
+    "Decision Tree": 82.4,
+    "Random Forest": 98.4,
+    "SVM": 97.6,
+    "Gradient Boosting": 97.0
+  },
+  "best_model": "Random Forest",
+  "best_accuracy": 98.4
+}

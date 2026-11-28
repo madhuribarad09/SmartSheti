@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Govt Schemes — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>🏛️ Government Schemes</h1></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:18px;">
+          {{ 'Edit Scheme' if edit_scheme else 'Add New Scheme' }}
+        </h3>
+
+        <form method="POST"
+              action="{{ url_for('admin.manage_schemes') }}">
+
+          {% if edit_scheme %}
+          <input type="hidden" name="scheme_id" value="{{ edit_scheme.id }}">
+          {% endif %}
+
+          <div class="form-group">
+            <label>Scheme Title</label>
+            <input type="text" name="title" class="form-control" required
+                   value="{{ edit_scheme.title if edit_scheme else '' }}">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" class="form-control" rows="4"
+                      style="resize:vertical;">{{ edit_scheme.description if edit_scheme else '' }}</textarea>
+          </div>
+          <div class="form-group">
+            <label>Official Link (URL)</label>
+            <input type="url" name="link" class="form-control" placeholder="https://..."
+                   value="{{ edit_scheme.link if edit_scheme else '' }}">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" name="start_date" class="form-control"
+                     value="{{ edit_scheme.start_date.strftime('%Y-%m-%d') if edit_scheme and edit_scheme.start_date else '' }}">
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input type="date" name="end_date" class="form-control"
+                     value="{{ edit_scheme.end_date.strftime('%Y-%m-%d') if edit_scheme and edit_scheme.end_date else '' }}">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">
+            {% if edit_scheme %}
+              <i class="fas fa-save"></i> Save Changes
+            {% else %}
+              <i class="fas fa-plus"></i> Add Scheme
+            {% endif %}
+          </button>
+
+          {% if edit_scheme %}
+          <a href="{{ url_for('admin.manage_schemes') }}" class="btn btn-outline">
+            Cancel
+          </a>
+          {% endif %}
+        </form>
+      </div>
+
+      <div>
+        {% for s in schemes %}
+        <div class="card scheme-card" id="scheme-{{ s.id }}" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+            <div style="flex:1;">
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.description }}</p>
+
+              {% if s.start_date or s.end_date %}
+              <div class="scheme-dates">
+                <i class="fas fa-calendar-alt"></i>
+                {% if s.start_date %}{{ s.start_date.strftime('%d %b %Y') }}{% else %}—{% endif %}
+                &nbsp;to&nbsp;
+                {% if s.end_date %}{{ s.end_date.strftime('%d %b %Y') }}{% else %}Ongoing{% endif %}
+              </div>
+              {% endif %}
+
+              {% if s.link %}
+              <a href="{{ s.link }}" target="_blank" class="btn btn-outline btn-sm">
+                <i class="fas fa-external-link-alt"></i> View
+              </a>
+              {% endif %}
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;flex-shrink:0;">
+              <a href="{{ url_for('admin.manage_schemes', edit=s.id) }}"
+                 class="btn btn-sm btn-outline" title="Edit scheme">
+                <i class="fas fa-pen"></i>
+              </a>
+              <form method="POST"
+                    action="{{ url_for('admin.delete_scheme', scheme_id=s.id) }}"
+                    onsubmit="return confirm('Delete this scheme?');">
+                <button type="submit" class="btn btn-sm btn-danger" title="Delete scheme">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state card"><div class="icon">🏛️</div><p>No schemes added yet.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+  .scheme-dates {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    margin: 8px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+{% endblock %}

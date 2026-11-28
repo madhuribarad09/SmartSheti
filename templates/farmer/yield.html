@@ -1,0 +1,563 @@
+{% extends "base.html" %}
+{% block title %}Yield Prediction — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Crop grid ── */
+.crop-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 24px;
+}
+@media (max-width: 600px) { .crop-grid { grid-template-columns: repeat(4,1fr); } }
+
+.crop-card {
+  border: 1.5px solid #DCE8DC;
+  border-radius: 12px;
+  padding: 12px 6px;
+  text-align: center;
+  cursor: pointer;
+  background: #fff;
+  transition: all 0.2s;
+}
+.crop-card:hover { background: var(--accent); border-color: var(--secondary); }
+.crop-card.active {
+  background: var(--accent);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46,125,50,0.12);
+}
+.crop-card .c-emoji { font-size: 1.8rem; display: block; margin-bottom: 5px; }
+.crop-card .c-name  { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); }
+.crop-card.active .c-name { color: var(--primary-dark); }
+
+/* ── Slider blocks ── */
+.slider-block {
+  background: #fff;
+  border: 1px solid #EEF3EC;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+}
+.slider-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.slider-emoji { font-size: 1.4rem; flex-shrink: 0; }
+.slider-name  { font-weight: 700; font-size: 0.92rem; flex: 1; }
+.slider-val   {
+  font-size: 0.82rem; font-weight: 700;
+  color: var(--primary-dark);
+  background: var(--accent);
+  padding: 3px 12px; border-radius: 100px;
+  white-space: nowrap;
+}
+.slider-hint  { font-size: 0.78rem; color: var(--ink-soft); margin: 4px 0 10px 2.4rem; }
+.slider-range { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--ink-soft); margin-top: 5px; margin-left: 2.4rem; }
+
+input[type="range"] {
+    appearance: none;          /* Standard property */
+    -webkit-appearance: none;  /* Chrome, Edge, Safari */
+
+    width: 100%;
+    height: 6px;
+    border-radius: 100px;
+    background: #DCE8DC;
+    outline: none;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+}
+
+/* ── Result box ── */
+.result-wrap {
+  background: #fff;
+  border: 1px solid #EEF3EC;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-top: 24px;
+}
+
+.result-header {
+  padding: 24px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.result-header::after {
+  content: "🌾"; position: absolute;
+  right: -10px; bottom: -20px;
+  font-size: 8rem; opacity: 0.12; pointer-events: none;
+}
+.result-header.excellent { background: linear-gradient(135deg, #1B5E20, #2E7D32); }
+.result-header.good      { background: linear-gradient(135deg, #2E7D32, #388E3C); }
+.result-header.average   { background: linear-gradient(135deg, #E65100, #F57C00); }
+.result-header.poor      { background: linear-gradient(135deg, #B71C1C, #C62828); }
+
+.result-top-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.yield-big { font-family: var(--font-display); font-size: 3.5rem; font-weight: 700; line-height: 1; }
+.yield-unit{ font-size: 0.88rem; opacity: 0.85; margin-top: 4px; }
+.rating-pill {
+  margin-left: auto;
+  background: rgba(255,255,255,0.2);
+  padding: 6px 16px; border-radius: 100px;
+  font-weight: 700; font-size: 0.85rem;
+  align-self: flex-start;
+}
+
+.yield-bar-wrap { margin-top: 16px; }
+.yield-bar-track {
+  height: 10px; background: rgba(255,255,255,0.2);
+  border-radius: 100px; overflow: hidden;
+}
+.yield-bar-fill {
+  height: 100%; background: #fff;
+  border-radius: 100px; transition: width 1.2s ease; width: 0%;
+}
+.yield-bar-labels {
+  display: flex; justify-content: space-between;
+  font-size: 0.7rem; opacity: 0.8; margin-top: 5px;
+}
+
+/* ── Revenue cards ── */
+.rev-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 16px; }
+@media (max-width: 500px) { .rev-grid { grid-template-columns: 1fr; } }
+.rev-card { background: var(--cream); border-radius: 10px; padding: 14px; text-align: center; }
+.rev-label { font-size: 0.72rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing:.04em; margin-bottom: 6px; }
+.rev-val   { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.rev-green { color: #2E7D32; }
+.rev-red   { color: #C62828; }
+.rev-blue  { color: #1565C0; }
+
+/* ── Factor analysis ── */
+.factors-section { padding: 16px 16px 4px; border-top: 1px solid #EEF3EC; }
+.factors-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing:.05em; color: var(--ink-soft); margin-bottom: 14px; }
+.factor-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.factor-label { width: 95px; font-size: 0.8rem; color: var(--ink-soft); font-weight: 600; }
+.factor-bar   { flex: 1; height: 8px; background: #EEF3EC; border-radius: 100px; overflow: hidden; }
+.factor-fill  { height: 100%; border-radius: 100px; transition: width 1.2s ease; }
+.factor-pct   { width: 34px; text-align: right; font-size: 0.75rem; color: var(--ink-soft); font-weight: 700; }
+
+/* ── Tips ── */
+.tips-section { padding: 0 16px 16px; border-top: 1px solid #EEF3EC; }
+.tips-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing:.05em; color: var(--ink-soft); margin: 14px 0 10px; }
+.tip-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 9px 0; border-top: 1px dashed #EEF3EC;
+  font-size: 0.85rem; color: var(--ink);
+}
+.tip-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  font-size: 0.68rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+
+/* ── Input summary ── */
+.summary-grid {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 8px; padding: 16px; border-top: 1px solid #EEF3EC;
+}
+@media (max-width: 500px) { .summary-grid { grid-template-columns: 1fr 1fr; } }
+.summary-item { text-align: center; }
+.summary-label { font-size: 0.68rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing:.04em; }
+.summary-val   { font-size: 0.92rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+/* ── Mode toggle ── */
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 22px; }
+.mode-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: 8px; padding: 11px;
+  border: 1.5px solid #DCE8DC; border-radius: 10px;
+  background: #fff; font-family: var(--font-body);
+  font-size: 0.88rem; font-weight: 700;
+  cursor: pointer; color: var(--ink-soft);
+  transition: all 0.2s;
+}
+.mode-btn:hover { background: var(--accent); border-color: var(--secondary); color: var(--primary-dark); }
+.mode-btn.active { background: var(--accent); border-color: var(--primary); color: var(--primary-dark); }
+
+/* ── Empty state ── */
+.empty-state-yield {
+  background: #fff; border: 1px solid #EEF3EC;
+  border-radius: var(--radius-lg); padding: 50px 24px;
+  text-align: center; color: var(--ink-soft);
+}
+
+/* ── Section label ── */
+.section-lbl {
+  font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink-soft); margin-bottom: 12px;
+}
+.progress-fill {
+    height: 12px;
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🌱 Yield Prediction</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-manual" onclick="setMode('manual')">
+        <i class="fas fa-sliders-h"></i> Manual Mode
+      </button>
+      <a href="{{ url_for('yield_pred.yield_ai_mode') }}" class="mode-btn">
+        <i class="fas fa-camera"></i> AI Photo Mode
+      </a>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+
+      <!-- ══ LEFT: Input Form ══ -->
+      <div>
+        <form method="POST" action="{{ url_for('yield_pred.yield_prediction') }}"
+              id="yield-form">
+
+          <!-- Crop selector -->
+          <div class="section-lbl">Select your crop</div>
+          <div class="crop-grid">
+            {% for key, info in crops.items() %}
+            <label>
+              <input type="radio" name="crop" value="{{ key }}" style="display:none;"
+                     {{ 'checked' if (result and result.crop==key) or (not result and key=='rice') }}
+                     onchange="highlightCrop('{{ key }}')">
+              <div class="crop-card {{ 'active' if (result and result.crop==key) or (not result and key=='rice') }}"
+                   id="chip-{{ key }}" onclick="selectChip('{{ key }}')">
+                <span class="c-emoji">{{ info.icon }}</span>
+                <span class="c-name">{{ key.title() }}</span>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- Soil Quality -->
+          <div class="section-lbl">Your field conditions</div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <span class="slider-emoji">🌱</span>
+              <span class="slider-name">Soil quality</span>
+              <span class="slider-val" id="sq-val">
+                {{ inputs.sq|int if inputs.sq else 7 }}/10 —
+                {{ soil_labels[(inputs.sq|int) if inputs.sq else 7] }}
+              </span>
+            </div>
+            <div class="slider-hint">How fertile and healthy is your soil?</div>
+            <input type="range" name="soil_quality" id="sq-range"
+                   min="1" max="10" step="1"
+                   value="{{ inputs.sq|int if inputs.sq else 7 }}"
+                   oninput="updateSQ(this.value)">
+            <div class="slider-range"><span>Very poor</span><span>Average</span><span>Excellent</span></div>
+          </div>
+
+          <!-- Irrigation -->
+          <div class="slider-block">
+            <div class="slider-top">
+              <span class="slider-emoji">💧</span>
+              <span class="slider-name">Water / irrigation</span>
+              <span class="slider-val" id="ir-val">
+                {{ inputs.ir|int if inputs.ir else 70 }}%
+              </span>
+            </div>
+            <div class="slider-hint">Only rainwater (0%) → Full drip irrigation (100%)</div>
+            <input type="range" name="irrigation" id="ir-range"
+                   min="0" max="100" step="5"
+                   value="{{ inputs.ir|int if inputs.ir else 70 }}"
+                   oninput="document.getElementById('ir-val').textContent=this.value+'%'">
+            <div class="slider-range"><span>Only rain</span><span>Some irrigation</span><span>Full drip</span></div>
+          </div>
+
+          <!-- Fertilizer -->
+          <div class="slider-block">
+            <div class="slider-top">
+              <span class="slider-emoji">💊</span>
+              <span class="slider-name">Fertilizer use</span>
+              <span class="slider-val" id="fu-val">
+                {{ inputs.fu|int if inputs.fu else 80 }}%
+              </span>
+            </div>
+            <div class="slider-hint">No fertilizer (0%) → Full recommended dose (100%)</div>
+            <input type="range" name="fertilizer" id="fu-range"
+                   min="0" max="100" step="5"
+                   value="{{ inputs.fu|int if inputs.fu else 80 }}"
+                   oninput="document.getElementById('fu-val').textContent=this.value+'%'">
+            <div class="slider-range"><span>No fertilizer</span><span>Half dose</span><span>Full dose</span></div>
+          </div>
+
+          <!-- Seed Quality -->
+          <div class="slider-block">
+            <div class="slider-top">
+              <span class="slider-emoji">🌾</span>
+              <span class="slider-name">Seed quality</span>
+              <span class="slider-val" id="se-val">
+                {{ 'Hybrid seeds' if not inputs.se else ('Local seeds' if inputs.se<25 else 'Open pollinated' if inputs.se<50 else 'Hybrid seeds' if inputs.se<75 else 'Certified hybrid') }}
+              </span>
+            </div>
+            <div class="slider-hint">Local seeds → Certified hybrid seeds</div>
+            <input type="range" name="seed_quality" id="se-range"
+                   min="0" max="100" step="5"
+                   value="{{ inputs.se|int if inputs.se else 70 }}"
+                   oninput="updateSeed(this.value)">
+            <div class="slider-range"><span>Local seeds</span><span>Hybrid</span><span>Certified</span></div>
+          </div>
+
+          <!-- Temperature -->
+          <div class="slider-block">
+            <div class="slider-top">
+              <span class="slider-emoji">🌡️</span>
+              <span class="slider-name">Temperature</span>
+              <span class="slider-val" id="te-val">
+                {{ inputs.te|int if inputs.te else 25 }}°C
+              </span>
+            </div>
+            <div class="slider-hint">Average daily temperature in your area</div>
+            <input type="range" name="temperature" id="te-range"
+                   min="10" max="45" step="1"
+                   value="{{ inputs.te|int if inputs.te else 25 }}"
+                   oninput="document.getElementById('te-val').textContent=this.value+'°C'">
+            <div class="slider-range"><span>10°C (Cold)</span><span>27°C (Ideal)</span><span>45°C (Hot)</span></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top:6px;">
+            <i class="fas fa-chart-line"></i> Predict My Yield
+          </button>
+
+        </form>
+      </div>
+
+      <!-- ══ RIGHT: Result ══ -->
+      <div>
+        {% if result %}
+
+        <div class="result-wrap">
+
+          <!-- Header with yield number -->
+          <div class="result-header {{ result.rating.class }}">
+            <div style="font-size:0.75rem;opacity:0.8;text-transform:uppercase;
+                        letter-spacing:.05em;margin-bottom:8px;">
+              {{ result.rating.emoji }} Predicted yield — {{ result.rating.label }}
+            </div>
+            <div class="result-top-row">
+              <div>
+                <div class="yield-big">{{ result.predicted_yield }}</div>
+                <div class="yield-unit">{{ result.unit }} — {{ result.icon }} {{ result.crop_name }}</div>
+              </div>
+              <span class="rating-pill">{{ result.yield_pct }}% of max</span>
+            </div>
+            <div class="yield-bar-wrap">
+              <div class="yield-bar-track">
+                <div class="yield-bar-fill" id="yield-bar"
+                     data-pct="{{ result.yield_pct }}"></div>
+              </div>
+              <div class="yield-bar-labels">
+                <span>Min {{ result.min_yield }}</span>
+                <span>Your yield: {{ result.predicted_yield }}</span>
+                <span>Max {{ result.max_yield }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Revenue row -->
+          <div class="rev-grid">
+            <div class="rev-card">
+              <div class="rev-label">💰 Gross revenue</div>
+              <div class="rev-val rev-green">₹{{ "{:,}".format(result.revenue_est) }}</div>
+              <div style="font-size:0.68rem;color:var(--ink-soft);margin-top:3px;">
+                @ ₹{{ result.market_price }}/quintal
+              </div>
+            </div>
+            <div class="rev-card">
+              <div class="rev-label">💸 Est. cost</div>
+              <div class="rev-val rev-red">₹{{ "{:,}".format(result.cost_est) }}</div>
+              <div style="font-size:0.68rem;color:var(--ink-soft);margin-top:3px;">~45% of revenue</div>
+            </div>
+            <div class="rev-card">
+              <div class="rev-label">📈 Net profit</div>
+              <div class="rev-val rev-blue">₹{{ "{:,}".format(result.profit_est) }}</div>
+              <div style="font-size:0.68rem;color:var(--ink-soft);margin-top:3px;">per acre</div>
+            </div>
+          </div>
+
+          <!-- What's affecting your yield -->
+          <div class="factors-section">
+            <div class="factors-title">What's affecting your yield</div>
+            {% for factor, score in result.factor_scores.items() %}
+            {% set color = '#2E7D32' if score >= 70 else '#F9A825' if score >= 45 else '#C62828' %}
+            <div class="factor-row">
+              <div class="factor-label">{{ factor }}</div>
+              <div class="factor-bar">
+                <div class="factor-fill"
+                     data-w="{{ score }}"></div>
+              </div>
+              <div class="factor-pct">{{ score }}%</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Tips -->
+          <div class="tips-section">
+            <div class="tips-title">How to improve your yield</div>
+            {% for tip in result.tips %}
+            <div class="tip-row">
+              <div class="tip-num">{{ loop.index }}</div>
+              <span>{{ tip }}</span>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Input summary -->
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="summary-label">Soil quality</div>
+              <div class="summary-val">{{ result.soil_label }}</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Irrigation</div>
+              <div class="summary-val">{{ inputs.ir|int }}%</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Fertilizer</div>
+              <div class="summary-val">{{ inputs.fu|int }}%</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Seed type</div>
+              <div class="summary-val">{{ result.seed_label }}</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Temperature</div>
+              <div class="summary-val">{{ inputs.te|int }}°C</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Season</div>
+              <div class="summary-val">{{ result.season }}</div>
+            </div>
+          </div>
+
+        </div>
+
+        {% else %}
+
+        <!-- Empty / default state -->
+        <div class="empty-state-yield">
+          <div style="font-size:4rem;margin-bottom:16px;">🌱</div>
+          <h2 style="margin-bottom:8px;">Predict your harvest</h2>
+          <p style="font-size:0.9rem;max-width:320px;margin:0 auto 24px;">
+            Move the sliders on the left to match your field conditions
+            and click <strong>Predict My Yield</strong>.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;
+                      max-width:340px;margin:0 auto;text-align:left;">
+            <div style="background:var(--accent);border-radius:10px;padding:12px;">
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:3px;">📊 Yield forecast</div>
+              <div style="font-size:0.78rem;color:var(--ink-soft);">Quintals per acre</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:12px;">
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:3px;">💰 Revenue estimate</div>
+              <div style="font-size:0.78rem;color:var(--ink-soft);">Based on MSP price</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:12px;">
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:3px;">📈 Factor analysis</div>
+              <div style="font-size:0.78rem;color:var(--ink-soft);">What affects yield</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:12px;">
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:3px;">💡 Smart tips</div>
+              <div style="font-size:0.78rem;color:var(--ink-soft);">How to improve</div>
+            </div>
+          </div>
+
+          <!-- AI mode promo -->
+          <div style="margin-top:28px;background:linear-gradient(135deg,#1A237E,#1565C0);
+                      color:#fff;border-radius:14px;padding:18px 20px;max-width:340px;margin:28px auto 0;">
+            <div style="font-size:1.6rem;margin-bottom:8px;">🤖</div>
+            <div style="font-weight:700;font-size:0.92rem;margin-bottom:4px;">Try AI Photo Mode!</div>
+            <div style="font-size:0.8rem;opacity:0.9;margin-bottom:12px;">
+              Just upload a photo of your field. AI automatically estimates all values and predicts yield!
+            </div>
+            <a href="{{ url_for('yield_pred.yield_ai_mode') }}"
+               style="display:inline-block;background:#fff;color:#1565C0;
+                      border-radius:100px;padding:7px 18px;
+                      font-weight:700;font-size:0.82rem;text-decoration:none;">
+              Try AI Mode →
+            </a>
+          </div>
+        </div>
+
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SOIL_LABELS = ['','Very poor','Poor','Below average','Below average',
+                     'Average','Average','Good','Good','Excellent','Excellent'];
+
+function updateSQ(v) {
+  document.getElementById('sq-val').textContent = v + '/10 — ' + SOIL_LABELS[v];
+}
+
+function updateSeed(v) {
+  const v2 = parseInt(v);
+  const label = v2 < 25 ? 'Local seeds'
+              : v2 < 50 ? 'Open pollinated'
+              : v2 < 75 ? 'Hybrid seeds'
+              : 'Certified hybrid';
+  document.getElementById('se-val').textContent = label;
+}
+
+function selectChip(key) {
+  document.querySelectorAll('.crop-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('chip-' + key).classList.add('active');
+  const radio = document.querySelector(`input[name="crop"][value="${key}"]`);
+  if (radio) radio.checked = true;
+}
+
+function highlightCrop(key) {
+  document.querySelectorAll('.crop-card').forEach(c => c.classList.remove('active'));
+  const chip = document.getElementById('chip-' + key);
+  if (chip) chip.classList.add('active');
+}
+
+// Animate result bars on load
+document.addEventListener('DOMContentLoaded', function () {
+  const bar = document.getElementById('yield-bar');
+  if (bar) {
+    setTimeout(() => bar.style.width = bar.dataset.pct + '%', 300);
+  }
+  document.querySelectorAll('.factor-fill').forEach(f => {
+    setTimeout(() => f.style.width = f.dataset.w + '%', 500);
+  });
+});
+</script>
+{% endblock %}

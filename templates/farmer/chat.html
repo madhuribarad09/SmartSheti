@@ -1,0 +1,734 @@
+{% extends "base.html" %}
+{% block title %}AI Farm Assistant — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== Chat Layout ===== */
+.chat-shell {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  height: calc(100vh - 140px);
+  min-height: 500px;
+}
+@media (max-width: 900px) {
+  .chat-shell { grid-template-columns: 1fr; height: auto; }
+  .chat-sidebar { display: none; }
+}
+
+/* ===== Chat Sidebar ===== */
+.chat-sidebar {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.chat-sidebar h3 {
+  font-size: 0.95rem;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+.suggestion-btn {
+  width: 100%;
+  text-align: left;
+  background: var(--accent);
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.83rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.suggestion-btn:hover {
+  background: var(--secondary);
+  color: var(--primary-dark);
+  border-color: var(--primary);
+  transform: translateX(3px);
+}
+.topic-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.topic-tab {
+  padding: 5px 12px;
+  border-radius: 100px;
+  border: 1.5px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: all 0.2s;
+}
+.topic-tab.active, .topic-tab:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ===== Chat Main ===== */
+.chat-main {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Chat header */
+.chat-header {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+}
+.chat-header .bot-avatar {
+  width: 44px; height: 44px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+}
+.chat-header .bot-name { font-weight: 700; font-size: 1rem; }
+.chat-header .bot-status {
+  font-size: 0.75rem; opacity: 0.85;
+  display: flex; align-items: center; gap: 5px;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  background: #69F0AE;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Messages area */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #F8FBF8;
+  min-height: 350px;
+  max-height: calc(100vh - 320px);
+}
+@media (max-width: 900px) {
+  .chat-messages { max-height: 400px; }
+}
+
+/* Message bubbles */
+.msg {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  animation: msgIn 0.3s ease;
+}
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; font-weight: 700; flex-shrink: 0;
+}
+.msg.bot .msg-avatar { background: var(--primary); color: #fff; }
+.msg.user .msg-avatar { background: var(--secondary); color: var(--primary-dark); }
+
+.msg-bubble {
+  max-width: 75%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  position: relative;
+}
+.msg.bot .msg-bubble {
+  background: #fff;
+  border: 1px solid #E5EEE5;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  color: var(--ink);
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msg-time {
+  font-size: 0.68rem;
+  opacity: 0.6;
+  margin-top: 4px;
+  text-align: right;
+}
+.msg.bot .msg-time { text-align: left; color: var(--ink-soft); }
+.msg.user .msg-time { color: rgba(255,255,255,0.7); }
+
+/* Typing indicator */
+.typing-indicator {
+  display: none;
+  align-items: flex-end;
+  gap: 10px;
+}
+.typing-indicator.show { display: flex; }
+.typing-dots {
+  background: #fff;
+  border: 1px solid #E5EEE5;
+  border-radius: 18px;
+  border-bottom-left-radius: 4px;
+  padding: 14px 18px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.typing-dots span {
+  width: 8px; height: 8px;
+  background: var(--secondary);
+  border-radius: 50%;
+  animation: bounce 1.2s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-8px); }
+}
+
+/* Chat input */
+.chat-input-area {
+  padding: 14px 16px;
+  border-top: 1px solid #EEF3EC;
+  background: #fff;
+}
+.chat-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.chat-input {
+  flex: 1;
+  padding: 12px 18px;
+  border-radius: 100px;
+  border: 2px solid #DCE8DC;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  background: #F8FBF8;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.chat-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(46,125,50,0.10);
+  background: #fff;
+}
+.send-btn {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 12px rgba(46,125,50,0.35);
+}
+.send-btn:hover { transform: scale(1.08); box-shadow: 0 6px 18px rgba(46,125,50,0.45); }
+.send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* Voice button */
+.voice-btn {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: #E8F5E9;
+  color: var(--primary);
+  border: 2px solid var(--secondary);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+  transition: all 0.2s;
+}
+.voice-btn:hover { background: var(--secondary); }
+.voice-btn.listening {
+  background: #FFEBEE;
+  border-color: #C62828;
+  color: #C62828;
+  animation: voicePulse 1s infinite;
+}
+@keyframes voicePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(198,40,40,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(198,40,40,0); }
+}
+
+/* Voice hint */
+.voice-hint {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-align: center;
+  margin-top: 8px;
+  display: none;
+}
+.voice-hint.show { display: block; }
+
+/* Input hints */
+.input-hints {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hint-chip {
+  background: var(--accent);
+  border: none;
+  border-radius: 100px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  color: var(--primary-dark);
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.hint-chip:hover { background: var(--secondary); }
+
+/* Clear button */
+.clear-btn {
+  background: #FBE9E7; color: var(--danger);
+  border: none; border-radius: 100px;
+  padding: 6px 14px; font-size: 0.78rem;
+  font-family: var(--font-body); cursor: pointer;
+  font-weight: 700; transition: background 0.2s;
+}
+.clear-btn:hover { background: #F2C6C0; }
+
+/* Welcome message */
+.welcome-msg {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--ink-soft);
+}
+.welcome-msg .bot-icon { font-size: 3.5rem; margin-bottom: 12px; }
+.welcome-msg h3 { color: var(--primary-dark); margin-bottom: 8px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main" style="padding-bottom:20px;">
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🤖 AI Farm Assistant</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <div class="chat-shell">
+
+      <!-- Sidebar with suggestions -->
+      <div class="chat-sidebar">
+        <div>
+          <h3>💬 Ask About</h3>
+          <div class="topic-tabs">
+            <button class="topic-tab active" onclick="loadSuggestions('general', this)">General</button>
+            <button class="topic-tab" onclick="loadSuggestions('soil', this)">Soil</button>
+            <button class="topic-tab" onclick="loadSuggestions('water', this)">Water</button>
+            <button class="topic-tab" onclick="loadSuggestions('pest', this)">Pest</button>
+          </div>
+          <div id="suggestions-list" style="display:flex;flex-direction:column;gap:8px;">
+            {% for s in suggestions %}
+            <button class="suggestion-btn" onclick="sendSuggestion(this.textContent.trim())">
+              {{ s }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="margin-top:auto;padding-top:16px;border-top:1px solid #EEF3EC;">
+          <p style="font-size:0.78rem;color:var(--ink-soft);text-align:center;">
+            🌾 Powered by Claude AI<br>
+            <span style="opacity:0.7;">Answers farming questions in English, Hindi & Marathi</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Main chat window -->
+      <div class="chat-main">
+
+        <!-- Header -->
+        <div class="chat-header">
+          <div class="bot-avatar">🤖</div>
+          <div>
+            <div class="bot-name">SmartSheti AI Assistant</div>
+            <div class="bot-status">
+              <div class="status-dot"></div>
+              Online — Ready to help with farming questions
+            </div>
+          </div>
+          <button class="clear-btn" onclick="clearChat()" style="margin-left:auto;">
+            🗑️ Clear
+          </button>
+        </div>
+
+        <!-- Messages -->
+        <div class="chat-messages" id="chat-messages">
+          <!-- Welcome message -->
+          <div class="welcome-msg" id="welcome-msg">
+            <div class="bot-icon">🌱</div>
+            <h3>Namaste, {{ current_user.full_name.split()[0] }}! 👋</h3>
+            <p>I am your AI farming assistant. Ask me anything about crops, soil, weather, fertilizers, government schemes, or any farming problem.</p>
+            <p style="font-size:0.82rem;margin-top:8px;">You can also speak your question using the 🎤 microphone button!</p>
+          </div>
+        </div>
+
+        <!-- Typing indicator -->
+        <div style="padding:0 20px 8px;">
+          <div class="typing-indicator" id="typing-indicator">
+            <div class="msg-avatar" style="background:var(--primary);color:#fff;">🤖</div>
+            <div class="typing-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="chat-input-area">
+          <!-- Quick chips -->
+          <div class="input-hints" id="quick-chips">
+            <button class="hint-chip" onclick="sendSuggestion('What crop should I grow this season?')">🌾 Crop advice</button>
+            <button class="hint-chip" onclick="sendSuggestion('How to increase my crop yield?')">📈 Increase yield</button>
+            <button class="hint-chip" onclick="sendSuggestion('My crop leaves are turning yellow, what to do?')">🍂 Yellow leaves</button>
+            <button class="hint-chip" onclick="sendSuggestion('Which fertilizer is best for my crop?')">💊 Fertilizer</button>
+          </div>
+
+          <div class="chat-input-row">
+            <!-- Voice button -->
+            <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Speak your question">
+              <i class="fas fa-microphone"></i>
+            </button>
+
+            <!-- Text input -->
+            <textarea
+              class="chat-input"
+              id="chat-input"
+              placeholder="Type your farming question here... (English, Hindi, or Marathi)"
+              rows="1"
+              onkeydown="handleKey(event)"
+              oninput="autoResize(this)"
+            ></textarea>
+
+            <!-- Send button -->
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">
+              <i class="fas fa-paper-plane"></i>
+            </button>
+          </div>
+
+          <div class="voice-hint" id="voice-hint">
+            🎤 Listening... Speak your question now
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ===== Chat State =====
+let chatHistory = [];
+let isLoading   = false;
+let recognition = null;
+let isListening = false;
+
+// ===== Utility: current time =====
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// ===== Auto-resize textarea =====
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ===== Add message bubble =====
+function addMessage(role, text) {
+  const welcome = document.getElementById('welcome-msg');
+  if (welcome) welcome.remove();
+
+  const container = document.getElementById('chat-messages');
+  const isUser = role === 'user';
+
+  const div = document.createElement('div');
+  div.className = `msg ${isUser ? 'user' : 'bot'}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${isUser ? '👨‍🌾' : '🤖'}</div>
+    <div>
+      <div class="msg-bubble">${formatText(text)}</div>
+      <div class="msg-time">${nowTime()}</div>
+    </div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+
+  // Add to history
+  chatHistory.push({ role: role === 'user' ? 'user' : 'assistant', content: text });
+}
+
+// ===== Format text: newlines to <br>, bold **text** =====
+function formatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+// ===== Show / hide typing indicator =====
+function setTyping(show) {
+  const el = document.getElementById('typing-indicator');
+  el.classList.toggle('show', show);
+  const container = document.getElementById('chat-messages');
+  container.scrollTop = container.scrollHeight;
+}
+
+// ===== Send message =====
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text || isLoading) return;
+
+  // Reset input
+  input.value = '';
+  input.style.height = 'auto';
+
+  // Hide quick chips after first message
+  document.getElementById('quick-chips').style.display = 'none';
+
+  addMessage('user', text);
+  isLoading = true;
+  setTyping(true);
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const resp = await fetch("{{ url_for('chatbot.chat_message') }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: text,
+        history: chatHistory.slice(0, -1) // send history without the just-added message
+      })
+    });
+
+    const data = await resp.json();
+    setTyping(false);
+
+    if (data.success) {
+      addMessage('bot', data.reply);
+      // Speak the response if voice was used recently
+      if (window._lastInputWasVoice) {
+        speakText(data.reply);
+        window._lastInputWasVoice = false;
+      }
+    } else {
+      addMessage('bot', '❌ ' + (data.error || 'Something went wrong. Please try again.'));
+    }
+  } catch (err) {
+    setTyping(false);
+    addMessage('bot', '❌ Could not connect to AI. Please check your internet connection and try again.');
+  } finally {
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('chat-input').focus();
+  }
+}
+
+// ===== Send suggestion =====
+function sendSuggestion(text) {
+  document.getElementById('chat-input').value = text;
+  sendMessage();
+}
+
+// ===== Handle Enter key =====
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ===== Clear chat =====
+function clearChat() {
+  if (!confirm('Clear all messages and start a new conversation?')) return;
+  chatHistory = [];
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = `
+    <div class="welcome-msg" id="welcome-msg">
+      <div class="bot-icon">🌱</div>
+      <h3>Chat cleared! Ask me anything 👋</h3>
+      <p>Type your farming question below or use the microphone to speak.</p>
+    </div>
+  `;
+  document.getElementById('quick-chips').style.display = 'flex';
+}
+
+// ===== Load suggestions by topic =====
+async function loadSuggestions(topic, btn) {
+  document.querySelectorAll('.topic-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+
+  try {
+    const resp = await fetch(`{{ url_for('chatbot.chat_suggestions') }}?topic=${topic}`);
+    const data = await resp.json();
+    if (data.success) {
+      const list = document.getElementById('suggestions-list');
+      list.innerHTML = data.suggestions
+        .map(s => `<button class="suggestion-btn" onclick="sendSuggestion(this.textContent.trim())">${s}</button>`)
+        .join('');
+    }
+  } catch(e) {}
+}
+
+// ===== Voice Input (Speech Recognition) =====
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    alert('Voice input is not supported in your browser. Please use Google Chrome.');
+    return;
+  }
+
+  if (isListening) {
+    recognition.stop();
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = detectSpeechLanguage(); // Supports Hindi, will also work for English and Marathi
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  const btn  = document.getElementById('voice-btn');
+  const hint = document.getElementById('voice-hint');
+
+  recognition.onstart = () => {
+    isListening = true;
+    btn.classList.add('listening');
+    btn.innerHTML = '<i class="fas fa-stop"></i>';
+    hint.classList.add('show');
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+
+    console.log("Recognized:", transcript);
+
+    document.getElementById('chat-input').value = transcript;
+
+    window._lastInputWasVoice = true;
+    sendMessage();
+};
+
+  recognition.onerror = (event) => {
+    console.error('Speech recognition error:', event.error);
+    if (event.error === 'not-allowed') {
+      alert('Microphone access denied. Please allow microphone permission in your browser.');
+    }
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    btn.classList.remove('listening');
+    btn.innerHTML = '<i class="fas fa-microphone"></i>';
+    hint.classList.remove('show');
+  };
+
+  recognition.start();
+}
+
+function detectSpeechLanguage() {
+    const text = document.getElementById("chat-input").value;
+
+    // Marathi
+    if (/[ऀ-ॿ]/.test(text)) {
+        if (
+            text.includes("आहे") ||
+            text.includes("काय") ||
+            text.includes("माझा") ||
+            text.includes("शेती")
+        ) {
+            return "mr-IN";
+        }
+
+        return "hi-IN";
+    }
+
+    return "en-US";
+}
+
+// ===== Voice Output (Text to Speech) =====
+function speakText(text) {
+  if (!('speechSynthesis' in window)) return;
+
+  // Stop any previous speech
+  window.speechSynthesis.cancel();
+
+  // Remove HTML tags
+  const clean = text.replace(/<[^>]*>/g, '').trim();
+
+  const utterance = new SpeechSynthesisUtterance(clean);
+
+  // Detect language
+  if (/^[\x00-\x7F\s.,!?'"()\-:;]+$/.test(clean)) {
+    // English
+    utterance.lang = "en-US";
+
+  } else if (
+    clean.includes("आहे") ||
+    clean.includes("काय") ||
+    clean.includes("माझा") ||
+    clean.includes("शेती") ||
+    clean.includes("पीक")
+  ) {
+    // Marathi
+    utterance.lang = "mr-IN";
+
+  } else {
+    // Hindi
+    utterance.lang = "hi-IN";
+  }
+
+  utterance.rate = 0.9;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+
+  window.speechSynthesis.speak(utterance);
+}
+</script>
+{% endblock %}

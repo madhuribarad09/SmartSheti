@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Feedback — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>💬 Feedback</h1></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin-bottom:18px;">Share Your Experience</h2>
+        <form method="POST" action="{{ url_for('farmer.feedback') }}">
+          <div class="form-group">
+            <label>Rating</label>
+            <select name="rating" class="form-control">
+              <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+              <option value="4">⭐⭐⭐⭐ Good</option>
+              <option value="3">⭐⭐⭐ Average</option>
+              <option value="2">⭐⭐ Below Average</option>
+              <option value="1">⭐ Poor</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Your Message</label>
+            <textarea name="message" class="form-control" rows="5" placeholder="Tell us about your experience..." required style="resize:vertical;"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Submit Feedback</button>
+        </form>
+      </div>
+      <div>
+        <h2 style="margin-bottom:18px;">Your Past Feedback</h2>
+        <div id="feedbackList">
+        {% if my_feedback %}
+          {% for fb in my_feedback %}
+          <div class="card fb-card" id="fb-{{ fb.id }}" style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+              <div style="flex:1;">
+                <div class="stars">{% for i in range(fb.rating) %}★{% endfor %}</div>
+                <p style="margin:8px 0 4px;">{{ fb.message }}</p>
+                <small style="color:var(--ink-soft);">{{ fb.created_at.strftime('%d %b %Y') }}</small>
+              </div>
+              <button class="fb-delete" data-id="{{ fb.id }}"
+                      title="Delete feedback" aria-label="Delete feedback">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state card"><div class="icon">💬</div><p>No feedback submitted yet.</p></div>
+        {% endif %}
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+  .fb-delete {
+    background: none; border: none; color: #999; cursor: pointer;
+    font-size: 0.95rem; padding: 8px 10px; border-radius: 8px;
+    flex-shrink: 0; transition: color .15s, background .15s;
+  }
+  .fb-delete:hover { color: #d32f2f; background: #fdecea; }
+</style>
+
+<script>
+async function deleteFeedback(id) {
+  if (!confirm("Delete this feedback?")) return;
+  try {
+    const res = await fetch(`/farmer/feedback/delete/${id}`, {
+      method: "POST",
+      headers: { "X-Requested-With": "XMLHttpRequest" }
+    });
+    if (!res.ok) throw new Error("Request failed");
+
+    const card = document.getElementById(`fb-${id}`);
+    if (card) card.remove();
+
+    if (document.querySelectorAll(".fb-card").length === 0) {
+      location.reload();  // shows the "No feedback submitted yet." state
+    }
+  } catch (err) {
+    alert("Could not delete the feedback. Please try again.");
+  }
+}
+
+document.querySelectorAll(".fb-delete").forEach(btn => {
+  btn.addEventListener("click", () => deleteFeedback(btn.dataset.id));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+<aside class="sidebar">
+  <div class="brand"><span class="leaf">🌱</span> Admin Panel</div>
+  <div class="nav-section-label">Analytics</div>
+  <nav>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}"><i class="fas fa-chart-pie"></i> Dashboard</a>
+    <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if request.endpoint == 'admin.reports' }}"><i class="fas fa-file-alt"></i> Reports</a>
+    <div class="nav-section-label">Manage</div>
+    <a href="{{ url_for('admin.manage_farmers') }}" class="{{ 'active' if request.endpoint == 'admin.manage_farmers' }}"><i class="fas fa-users"></i> Farmers</a>
+    <a href="{{ url_for('admin.manage_crops') }}" class="{{ 'active' if request.endpoint == 'admin.manage_crops' }}"><i class="fas fa-seedling"></i> Crops</a>
+    <a href="{{ url_for('admin.manage_feedback') }}" class="{{ 'active' if request.endpoint == 'admin.manage_feedback' }}"><i class="fas fa-comments"></i> Feedback</a>
+    <a href="{{ url_for('admin.announcements') }}" class="{{ 'active' if request.endpoint == 'admin.announcements' }}"><i class="fas fa-bullhorn"></i> Announcements</a>
+    <a href="{{ url_for('admin.manage_schemes') }}" class="{{ 'active' if request.endpoint == 'admin.manage_schemes' }}"><i class="fas fa-landmark"></i> Govt Schemes</a>
+    <div class="nav-section-label">Account</div>
+    <a href="{{ url_for('auth.admin_profile') }}" class="{{ 'active' if request.endpoint == 'auth.admin_profile' }}"><i class="fas fa-user-circle"></i> My Profile</a>
+    <a href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </nav>
+</aside>

@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}Crop Calendar — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== Page Layout ===== */
+.calendar-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 22px;
+}
+@media (max-width: 900px) {
+  .calendar-layout { grid-template-columns: 1fr; }
+}
+
+/* ===== Crop Selector Panel ===== */
+.crop-panel {
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 80px;
+}
+.crop-panel h3 {
+  font-size: 0.9rem;
+  color: var(--primary-dark);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.crop-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+.crop-btn:hover {
+  background: var(--accent);
+  border-color: var(--secondary);
+  color: var(--primary-dark);
+}
+.crop-btn.active {
+  background: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+.crop-season-badge {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-weight: 700;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ===== Crop Header Card ===== */
+.crop-header-card {
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+.crop-header-card::before {
+  content: "";
+  position: absolute;
+  width: 250px; height: 250px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.07);
+  right: -60px; top: -60px;
+}
+.crop-header-icon { font-size: 4rem; margin-bottom: 8px; }
+.crop-header-name { font-family: var(--font-display); font-size: 2rem; font-weight: 700; }
+.crop-header-meta {
+  display: flex; gap: 20px; margin-top: 14px; flex-wrap: wrap;
+}
+.crop-meta-item {
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+}
+.crop-meta-item .mk { opacity: 0.8; font-size: 0.72rem; margin-bottom: 2px; }
+.crop-meta-item .mv { font-weight: 700; }
+
+/* ===== Activity Legend ===== */
+.legend {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 600; color: var(--ink-soft);
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+
+/* ===== Timeline ===== */
+.timeline {
+  position: relative;
+  padding-left: 28px;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 10px; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--primary), var(--secondary), #f0f0f0);
+  border-radius: 2px;
+}
+.timeline-item {
+  position: relative;
+  margin-bottom: 18px;
+}
+.timeline-dot {
+  position: absolute;
+  left: -23px; top: 14px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--primary);
+  z-index: 1;
+  background: #fff;
+}
+.timeline-dot.current {
+  background: var(--primary);
+  box-shadow: 0 0 0 4px rgba(46,125,50,0.25);
+  animation: currentPulse 2s infinite;
+}
+@keyframes currentPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(46,125,50,0.25); }
+  50%       { box-shadow: 0 0 0 8px rgba(46,125,50,0.10); }
+}
+.timeline-card {
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  border-left: 4px solid;
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: default;
+}
+.timeline-card:hover {
+  transform: translateX(4px);
+  box-shadow: var(--shadow-card);
+}
+.timeline-month {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+.timeline-activity {
+  font-weight: 700;
+  font-size: 0.98rem;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.timeline-detail {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0;
+}
+.current-badge {
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-weight: 700;
+}
+
+/* ===== Month Strip ===== */
+.month-strip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin-bottom: 24px;
+  background: #fff;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 700px) {
+  .month-strip { grid-template-columns: repeat(6, 1fr); }
+}
+.month-cell {
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: all 0.2s;
+}
+.month-cell.has-activity {
+  background: var(--accent);
+  color: var(--primary-dark);
+}
+.month-cell.current-month {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+}
+.month-cell .month-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin: 4px auto 0;
+}
+
+/* ===== Tips Card ===== */
+.tips-card {
+  background: linear-gradient(135deg, #E8F5E9, #F1F8E9);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  border: 1px solid #C8E6C9;
+  margin-top: 20px;
+}
+.tip-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #C8E6C9;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.tip-item:last-child { border-bottom: none; }
+.tip-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🗓️ Crop Calendar</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <div class="calendar-layout">
+
+      <!-- ===== LEFT: Crop Selector ===== -->
+      <div class="crop-panel">
+        <h3>🌾 Select Crop</h3>
+        {% for key, crop in all_crops.items() %}
+        <a href="{{ url_for('calendar.crop_calendar', crop=key) }}"
+           class="crop-btn {{ 'active' if key == crop_key }}">
+          <span>{{ crop.icon }}</span>
+          <span>{{ crop.name.split('(')[0].strip() }}</span>
+          <span class="crop-season-badge"
+                style="background:{{ crop.season_color }}22;color:{{ crop.season_color }};">
+            {{ crop.season.split('/')[0].strip()[:6] }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+
+      <!-- ===== RIGHT: Calendar Content ===== -->
+      <div>
+
+        <!-- Crop Header -->
+        <div class="crop-header-card"
+             style="background:linear-gradient(135deg, {{ crop_data.season_color }}, {{ crop_data.season_color }}CC);">
+          <div class="crop-header-icon">{{ crop_data.icon }}</div>
+          <div class="crop-header-name">{{ crop_data.name }}</div>
+          <div class="crop-header-meta">
+            <div class="crop-meta-item">
+              <div class="mk">Season</div>
+              <div class="mv">{{ crop_data.season }}</div>
+            </div>
+            <div class="crop-meta-item">
+              <div class="mk">Duration</div>
+              <div class="mv">{{ crop_data.duration }}</div>
+            </div>
+            <div class="crop-meta-item">
+              <div class="mk">Major States</div>
+              <div class="mv">{{ crop_data.states }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Month Activity Strip -->
+        <div class="month-strip">
+          {% for month in months %}
+          {% set has_act = namespace(val=false) %}
+          {% for item in crop_data.schedule %}
+            {% if month[:3] in item.month or month in item.month %}
+              {% set has_act.val = true %}
+            {% endif %}
+          {% endfor %}
+          <div class="month-cell
+            {{ 'has-activity' if has_act.val }}
+            {{ 'current-month' if month == current_month }}">
+            {{ month[:3] }}
+            {% if has_act.val and month != current_month %}
+            <div class="month-dot"></div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Activity Legend -->
+        <div class="legend">
+          {% for atype, acolor in activity_colors.items() %}
+          <div class="legend-item">
+            <div class="legend-dot" style="background:{{ acolor.border }};"></div>
+            {{ acolor.icon }} {{ acolor.label }}
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Timeline -->
+        <div class="timeline">
+          {% for item in crop_data.schedule %}
+          {% set acolor = activity_colors.get(item.type, activity_colors.prepare) %}
+          {% set is_current = current_month[:3] in item.month or current_month in item.month %}
+          <div class="timeline-item">
+            <div class="timeline-dot {{ 'current' if is_current }}"></div>
+            <div class="timeline-card"
+                 style="background:{{ acolor.bg }};border-color:{{ acolor.border }};">
+              <div class="timeline-month">
+                📅 {{ item.month }}
+                {% if is_current %}
+                <span class="current-badge">📍 THIS MONTH</span>
+                {% endif %}
+              </div>
+              <div class="timeline-activity">
+                {{ acolor.icon }} {{ item.activity }}
+              </div>
+              <p class="timeline-detail">{{ item.detail }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Farmer Tips -->
+        <div class="tips-card">
+          <h3 style="margin-bottom:14px;color:var(--primary-dark);">
+            💡 Expert Tips for {{ crop_data.name.split('(')[0].strip() }}
+          </h3>
+          {% for tip in crop_data.tips %}
+          <div class="tip-item">
+            <div class="tip-num">{{ loop.index }}</div>
+            <span>{{ tip }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+    <h1>📊 Admin Dashboard</h1>
+    <a href="{{ url_for('auth.admin_profile') }}" class="user-chip" style="text-decoration:none;color:inherit;">
+    <div class="avatar">A</div> {{ current_user.full_name }}
+    </a>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:28px;">
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-users"></i></div>
+        <div><div class="num">{{ total_farmers }}</div><div class="label">Total Farmers</div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-brain"></i></div>
+        <div><div class="num">{{ total_recommendations }}</div><div class="label">Recommendations</div></div>
+      </div>
+      <div class="card stat-card">
+        <div class="icon-wrap"><i class="fas fa-comments"></i></div>
+        <div><div class="num">{{ total_feedback }}</div><div class="label">Feedback Received</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Top Crops -->
+      <div class="card">
+        <h3 style="margin-bottom:18px;">🌾 Most Recommended Crops</h3>
+        {% for item in top_crops %}
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+            <span style="font-weight:600;">{{ item.crop }}</span>
+            <span class="badge badge-green">{{ item.count }}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="fill" data-width="{{ [(item.count / (top_crops[0].count or 1) * 100)|int, 100]|min }}"></div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="icon">🌾</div><p>No data yet.</p></div>
+        {% endfor %}
+      </div>
+
+      <!-- Recent Farmers -->
+      <div class="card">
+        <h3 style="margin-bottom:18px;">👨‍🌾 Recently Joined Farmers</h3>
+        {% for f in recent_farmers %}
+        <div class="notif-item">
+          <div class="avatar" style="width:36px;height:36px;font-size:0.85rem;flex-shrink:0;">{{ f.full_name[0] }}</div>
+          <div>
+            <strong style="font-size:0.9rem;">{{ f.full_name }}</strong>
+            <p style="font-size:0.8rem;margin:0;">{{ f.email }}</p>
+            <small style="color:var(--ink-soft);">{{ f.created_at.strftime('%d %b %Y') }}</small>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state"><div class="icon">👤</div><p>No farmers yet.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

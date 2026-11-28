@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Announcements — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'admin/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+     <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>📢 Announcements</h1></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:18px;">Post New Announcement</h3>
+        <form method="POST" action="{{ url_for('admin.announcements') }}">
+          <div class="form-group"><label>Title</label><input type="text" name="title" class="form-control" placeholder="Announcement title" required></div>
+          <div class="form-group"><label>Message</label><textarea name="message" class="form-control" rows="5" placeholder="Your message to all farmers..." required style="resize:vertical;"></textarea></div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-bullhorn"></i> Publish</button>
+        </form>
+      </div>
+      <div>
+        <h3 style="margin-bottom:18px;">Published Announcements</h3>
+        {% for n in notes %}
+        <div class="card" style="margin-bottom:14px;">
+          <strong>{{ n.title }}</strong>
+          <p style="margin:8px 0 4px;font-size:0.9rem;">{{ n.message }}</p>
+          <small style="color:var(--ink-soft);">{{ n.created_at.strftime('%d %b %Y') }}</small>
+        </div>
+        {% else %}
+        <div class="empty-state card"><div class="icon">📢</div><p>No announcements yet.</p></div>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

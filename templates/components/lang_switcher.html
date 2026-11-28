@@ -1,0 +1,25 @@
+<!-- Language Switcher Component -->
+<div class="lang-switcher" id="lang-switcher">
+  <button class="lang-btn" onclick="toggleLangMenu()" id="lang-toggle-btn">
+    <span id="current-lang-flag">
+      {% if lang == 'mr' %}🇮🇳 मराठी
+      {% elif lang == 'hi' %}🇮🇳 हिंदी
+      {% else %}🌐 English{% endif %}
+    </span>
+    <i class="fas fa-chevron-down" id="lang-chevron"></i>
+  </button>
+  <div class="lang-menu" id="lang-menu">
+    <a href="{{ url_for('main.set_language', lang='en', next=request.url) }}"
+       class="lang-option {% if lang == 'en' %}active{% endif %}">
+      🌐 English
+    </a>
+    <a href="{{ url_for('main.set_language', lang='hi', next=request.url) }}"
+       class="lang-option {% if lang == 'hi' %}active{% endif %}">
+      🇮🇳 हिंदी
+    </a>
+    <a href="{{ url_for('main.set_language', lang='mr', next=request.url) }}"
+       class="lang-option {% if lang == 'mr' %}active{% endif %}">
+      🇮🇳 मराठी
+    </a>
+  </div>
+</div>

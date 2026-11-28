@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Crop Info — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🌱 Crop Info</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <form method="GET" class="search-bar">
+      <input type="text" name="q" class="form-control"
+             placeholder="Search by crop name..." value="{{ q }}">
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i class="fas fa-search"></i> Search
+      </button>
+    </form>
+
+    {% if crops %}
+    <div class="crop-info-grid">
+      {% for c in crops %}
+      <div class="card crop-info-card">
+        <h3>{{ c.name }}</h3>
+        <div class="crop-info-row">
+          <span class="ci-label"><i class="fas fa-seedling"></i> Season</span>
+          <span class="ci-value">{{ c.season or '—' }}</span>
+        </div>
+        <div class="crop-info-row">
+          <span class="ci-label"><i class="fas fa-weight-hanging"></i> Avg Yield</span>
+          <span class="ci-value">{{ c.avg_yield or '—' }}</span>
+        </div>
+        <div class="crop-info-row">
+          <span class="ci-label"><i class="fas fa-tint"></i> Water Requirement</span>
+          <span class="ci-value">{{ c.water_requirement or '—' }}</span>
+        </div>
+        <div class="crop-info-row">
+          <span class="ci-label"><i class="fas fa-chart-line"></i> Market Demand</span>
+          <span class="ci-value">{{ c.market_demand or '—' }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card" style="max-width:400px;">
+      <div class="icon">🌱</div>
+      <h3>No Crop Info Available</h3>
+      <p>
+        {% if q %}
+          No crops matched "{{ q }}".
+        {% else %}
+          The admin hasn't added any crop information yet.
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+<style>
+  .crop-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .crop-info-card h3 {
+    margin-bottom: 12px;
+    color: var(--primary-dark);
+  }
+  .crop-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed #EEF3EC;
+    font-size: 0.88rem;
+  }
+  .crop-info-row:last-child { border-bottom: none; }
+  .ci-label { color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+  .ci-value { font-weight: 700; color: var(--ink); text-align: right; }
+</style>
+{% endblock %}

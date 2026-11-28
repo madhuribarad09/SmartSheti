@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+{% block title %}Weather Forecast — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ---- Weather Hero ---- */
+.weather-hero {
+  background: linear-gradient(135deg, #0D47A1, #1565C0, #1976D2);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.weather-hero::before {
+  content:""; position:absolute; width:320px; height:320px; border-radius:50%;
+  background:rgba(255,255,255,0.05); right:-80px; top:-80px;
+}
+.weather-hero::after {
+  content:""; position:absolute; width:200px; height:200px; border-radius:50%;
+  background:rgba(255,255,255,0.04); left:-50px; bottom:-60px;
+}
+.weather-top { display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; }
+@media(max-width:600px){ .weather-top { grid-template-columns:1fr; } }
+.weather-icon-big { font-size:5.5rem; line-height:1; text-align:center; }
+.weather-temp { font-family:var(--font-display); font-size:4rem; font-weight:700; line-height:1; }
+.weather-city { font-size:1.2rem; font-weight:700; margin-bottom:4px; }
+.weather-desc { font-size:1rem; opacity:0.9; text-transform:capitalize; margin-bottom:6px; }
+.feels { font-size:0.88rem; opacity:0.8; }
+
+/* Detail strip */
+.w-details { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:24px; }
+@media(max-width:700px){ .w-details { grid-template-columns:1fr 1fr; } }
+.w-tile {
+  background:rgba(255,255,255,0.13); border-radius:14px;
+  padding:14px 10px; text-align:center;
+}
+.w-tile .wi { font-size:1.5rem; margin-bottom:5px; }
+.w-tile .wv { font-size:1.1rem; font-weight:700; }
+.w-tile .wl { font-size:0.72rem; opacity:0.8; margin-top:2px; }
+
+/* Sun strip */
+.sun-strip {
+  display:flex; gap:20px; margin-top:16px; flex-wrap:wrap;
+  background:rgba(255,255,255,0.10); border-radius:12px; padding:12px 18px;
+  align-items:center;
+}
+.sun-item { display:flex; align-items:center; gap:8px; font-size:0.92rem; }
+.sun-item .sl { opacity:0.8; font-size:0.8rem; }
+
+/* Last updated */
+.last-updated {
+  text-align:right; font-size:0.75rem; opacity:0.7;
+  margin-top:10px;
+}
+
+/* Search */
+.weather-search { display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+.weather-search input {
+  flex:1; min-width:220px; padding:12px 20px;
+  border-radius:100px; border:2px solid #DCE8DC;
+  font-family:var(--font-body); font-size:0.95rem; background:#fff;
+}
+.weather-search input:focus {
+  outline:none; border-color:#1976D2;
+  box-shadow:0 0 0 4px rgba(25,118,210,0.12);
+}
+.gps-btn {
+  background:#E3F2FD; color:#1565C0; border:2px solid #BBDEFB;
+  padding:12px 18px; border-radius:100px; font-weight:700;
+  font-size:0.88rem; cursor:pointer;
+  display:inline-flex; align-items:center; gap:8px;
+  transition:background 0.2s;
+}
+.gps-btn:hover { background:#BBDEFB; }
+
+/* Forecast */
+.forecast-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:28px; }
+@media(max-width:900px){ .forecast-grid { grid-template-columns:repeat(3,1fr); } }
+@media(max-width:580px){ .forecast-grid { grid-template-columns:1fr 1fr; } }
+.fc-card {
+  background:#fff; border-radius:var(--radius-md);
+  box-shadow:var(--shadow-card); padding:18px 12px; text-align:center;
+  transition:transform 0.25s, box-shadow 0.25s;
+  border-top:4px solid var(--accent);
+}
+.fc-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-soft); }
+.fc-date { font-size:0.75rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; font-weight:700; }
+.fc-icon { font-size:2.2rem; margin-bottom:8px; }
+.fc-temp { font-family:var(--font-display); font-weight:700; font-size:1.1rem; color:var(--primary-dark); }
+.fc-minmax { font-size:0.75rem; color:var(--ink-soft); margin-top:3px; }
+.fc-desc { font-size:0.75rem; color:var(--ink-soft); margin-top:4px; text-transform:capitalize; }
+.fc-rain { font-size:0.8rem; color:#1565C0; font-weight:700; margin-top:6px; }
+.fc-wind { font-size:0.75rem; color:#555; margin-top:3px; }
+
+/* Advice cards — farmer-friendly */
+.advice-card {
+  border-radius:var(--radius-md); padding:20px;
+  margin-bottom:16px; position:relative; overflow:hidden;
+}
+.advice-card.success { background:#E8F5E9; border-left:5px solid #2E7D32; }
+.advice-card.warning { background:#FFF8E1; border-left:5px solid #F9A825; }
+.advice-card.danger  { background:#FFEBEE; border-left:5px solid #C62828; }
+.advice-card.info    { background:#E3F2FD; border-left:5px solid #1565C0; }
+
+.advice-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.advice-emoji  { font-size:1.8rem; }
+.advice-title  { font-size:1rem; font-weight:700; color:var(--ink); }
+
+.advice-rows { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media(max-width:600px){ .advice-rows { grid-template-columns:1fr; } }
+.advice-row { background:rgba(255,255,255,0.6); border-radius:10px; padding:10px 14px; }
+.advice-row .ar-label { font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); margin-bottom:3px; }
+.advice-row .ar-text  { font-size:0.88rem; color:var(--ink); font-weight:500; }
+.advice-action {
+  margin-top:12px; background:rgba(255,255,255,0.7);
+  border-radius:10px; padding:10px 14px;
+  font-size:0.88rem; color:var(--ink); font-weight:600;
+}
+.advice-action::before { content:"💡 "; }
+
+/* Data note */
+.data-note {
+  background:#F1F8E9; border:1px solid #C5E1A5;
+  border-radius:10px; padding:12px 16px;
+  font-size:0.82rem; color:#33691E; margin-bottom:24px;
+}
+
+/* Error */
+.error-box {
+  background:#FBE9E7; border:1px solid #F2C6C0;
+  border-radius:var(--radius-md); padding:32px;
+  text-align:center; color:var(--danger);
+}
+
+/* Section header */
+.section-title {
+  font-size:1.25rem; font-weight:700; color:var(--ink);
+  margin-bottom:16px; display:flex; align-items:center; gap:8px;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🌦️ Weather & Farm Advice</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <!-- Data Note -->
+    <div class="data-note">
+      <i class="fas fa-info-circle"></i>
+      Weather data is fetched live from OpenWeatherMap API. Farming advice is automatically
+      generated based on real-time conditions to help you make the right decision today.
+    </div>
+
+    <!-- Search Bar -->
+    <form method="GET" action="{{ url_for('weather.weather') }}" class="weather-search">
+      <input type="text" name="city" id="city-input"
+             value="{{ city }}"
+             placeholder="Enter your city, e.g. Pune, Nagpur, Solapur..." required>
+      <button type="button" class="gps-btn" onclick="detectLocation()">
+        <i class="fas fa-crosshairs"></i> Detect Location
+      </button>
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-search"></i> Get Weather
+      </button>
+    </form>
+
+    {% if error %}
+    <div class="error-box">
+      <div style="font-size:3rem;margin-bottom:12px;">⚠️</div>
+      <strong style="font-size:1.1rem;">{{ error }}</strong>
+      <p style="margin-top:10px;font-size:0.9rem;color:var(--ink-soft);">
+        Try: Pune, Nagpur, Mumbai, Aurangabad, Nashik, Kolhapur
+      </p>
+    </div>
+
+    {% elif current_weather %}
+
+    <!-- ===== Current Weather Card ===== -->
+    <div class="weather-hero">
+      <div class="weather-top">
+        <div>
+          <div class="weather-city">
+            <i class="fas fa-map-marker-alt"></i>
+            {{ current_weather.name }}, {{ current_weather.sys.country }}
+          </div>
+          <div class="weather-desc">{{ current_weather.weather[0].description }}</div>
+          <div class="weather-temp">{{ current_weather.main.temp | round(1) }}°C</div>
+          <div class="feels">Feels like {{ current_weather.main.feels_like | round(1) }}°C</div>
+        </div>
+        <div class="weather-icon-big">{{ current_weather.icon_emoji }}</div>
+      </div>
+
+      <!-- Detail tiles -->
+      <div class="w-details">
+        <div class="w-tile">
+          <div class="wi">💧</div>
+          <div class="wv">{{ current_weather.main.humidity }}%</div>
+          <div class="wl">Humidity</div>
+        </div>
+        <div class="w-tile">
+          <div class="wi">💨</div>
+          <div class="wv">{{ current_weather.wind.speed }} m/s</div>
+          <div class="wl">Wind Speed</div>
+        </div>
+        <div class="w-tile">
+          <div class="wi">🔽</div>
+          <div class="wv">{{ current_weather.main.pressure }} hPa</div>
+          <div class="wl">Pressure</div>
+        </div>
+        <div class="w-tile">
+          <div class="wi">👁️</div>
+          <div class="wv">{{ (current_weather.visibility / 1000) | round(1) }} km</div>
+          <div class="wl">Visibility</div>
+        </div>
+      </div>
+
+      <!-- Sunrise / Sunset -->
+      <div class="sun-strip">
+        <div class="sun-item">
+          🌅 <span><span class="sl">Sunrise</span><br><strong>{{ current_weather.sunrise_str }}</strong></span>
+        </div>
+        <div class="sun-item">
+          🌇 <span><span class="sl">Sunset</span><br><strong>{{ current_weather.sunset_str }}</strong></span>
+        </div>
+        <div class="sun-item">
+          🌡️ <span><span class="sl">Max / Min</span><br><strong>{{ current_weather.main.temp_max | round(1) }}° / {{ current_weather.main.temp_min | round(1) }}°</strong></span>
+        </div>
+      </div>
+
+      {% if last_updated %}
+      <div class="last-updated">
+        <i class="fas fa-sync-alt"></i> Last updated: {{ last_updated }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ===== 5-Day Forecast ===== -->
+    {% if forecast %}
+    <div class="section-title" style="margin-top:28px;">📅 5-Day Forecast</div>
+    <div class="forecast-grid">
+      {% for day in forecast %}
+      <div class="fc-card">
+        <div class="fc-date">{{ day.dt_txt.split(' ')[0] }}</div>
+        <div class="fc-icon">{{ day.icon_emoji }}</div>
+        <div class="fc-temp">{{ day.main.temp | round(1) }}°C</div>
+        <div class="fc-minmax">
+          ↑ {{ day.main.temp_max | round(1) }}°  ↓ {{ day.main.temp_min | round(1) }}°
+        </div>
+        <div class="fc-desc">{{ day.weather[0].description }}</div>
+        <div class="fc-rain">🌧️ {{ day.rain_chance }}% rain</div>
+        <div class="fc-wind">💨 {{ day.wind.speed }} m/s</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ===== Farming Advice ===== -->
+    {% if farming_advice %}
+    <div class="section-title">
+      🌾 What Should You Do on Your Farm Today?
+    </div>
+    <p style="font-size:0.9rem;color:var(--ink-soft);margin-bottom:20px;">
+      Based on today's weather in <strong>{{ current_weather.name }}</strong>,
+      here is your personalised farming action plan:
+    </p>
+
+    {% for advice in farming_advice %}
+    <div class="advice-card {{ advice.type }}">
+      <div class="advice-header">
+        <span class="advice-emoji">{{ advice.icon }}</span>
+        <span class="advice-title">{{ advice.title }}</span>
+      </div>
+      <div class="advice-rows">
+        <div class="advice-row">
+          <div class="ar-label">✅ What to do</div>
+          <div class="ar-text">{{ advice.what }}</div>
+        </div>
+        <div class="advice-row">
+          <div class="ar-label">⏰ When</div>
+          <div class="ar-text">{{ advice.when }}</div>
+        </div>
+      </div>
+      <div class="advice-row" style="margin-top:10px;background:rgba(255,255,255,0.6);border-radius:10px;padding:10px 14px;">
+        <div class="ar-label">❓ Why</div>
+        <div class="ar-text">{{ advice.why }}</div>
+      </div>
+      <div class="advice-action">{{ advice.action }}</div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- ===== Quick Reference Card ===== -->
+    <div class="card" style="margin-top:10px;">
+      <div class="section-title">📋 Quick Farming Weather Guide</div>
+      <div class="grid-2">
+        <div>
+          <p style="font-size:0.88rem;margin-bottom:10px;">
+            <strong>🌅 Best time to water crops:</strong><br>
+            Early morning 5–8 AM or evening 6–8 PM.<br>
+            <span style="color:var(--ink-soft);">Never water in hot afternoon — wastes water and burns leaves.</span>
+          </p>
+          <p style="font-size:0.88rem;margin-bottom:10px;">
+            <strong>💊 Best time to spray fertilizer / pesticide:</strong><br>
+            When wind is below 5 m/s and no rain expected for 6 hours.<br>
+            <span style="color:var(--ink-soft);">Early morning is ideal — chemicals absorb better before midday heat.</span>
+          </p>
+        </div>
+        <div>
+          <p style="font-size:0.88rem;margin-bottom:10px;">
+            <strong>🌧️ Before rain:</strong><br>
+            Do not apply fertilizers 24 hours before expected rain.<br>
+            <span style="color:var(--ink-soft);">Rain washes chemicals into soil before plants can absorb them.</span>
+          </p>
+          <p style="font-size:0.88rem;">
+            <strong>🍄 High humidity days:</strong><br>
+            Check crops for fungal disease signs (white powder, brown spots).<br>
+            <span style="color:var(--ink-soft);">Apply fungicide early before disease spreads to whole field.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state card">
+      <div class="icon">🌦️</div>
+      <h3>Enter Your City to Get Started</h3>
+      <p>Type your city name above or tap "Detect Location" to get current weather and personalised farming advice for today.</p>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function detectLocation() {
+  const btn = document.querySelector('.gps-btn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting...';
+  btn.disabled = true;
+
+  if (!navigator.geolocation) {
+    alert('Location not supported by your browser. Please type your city manually.');
+    btn.innerHTML = '<i class="fas fa-crosshairs"></i> Detect Location';
+    btn.disabled = false;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid={{ api_key }}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.length > 0) {
+            document.getElementById('city-input').value = data[0].name;
+            document.querySelector('form').submit();
+          } else {
+            alert('Could not detect city name. Please type manually.');
+          }
+        })
+        .catch(() => alert('Location detected but city lookup failed. Please type manually.'))
+        .finally(() => {
+          btn.innerHTML = '<i class="fas fa-crosshairs"></i> Detect Location';
+          btn.disabled = false;
+        });
+    },
+    function() {
+      alert('Location access denied. Please allow location permission or type your city.');
+      btn.innerHTML = '<i class="fas fa-crosshairs"></i> Detect Location';
+      btn.disabled = false;
+    }
+  );
+}
+</script>
+{% endblock %}

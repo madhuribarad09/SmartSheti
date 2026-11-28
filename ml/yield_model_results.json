@@ -1,0 +1,46 @@
+{
+    "dataset": "cleaned_multi_crop_yield.csv",
+    "dataset_rows": 71297,
+    "features": [
+        "crop_encoded",
+        "area_encoded",
+        "Year"
+    ],
+    "target": "yield_quintals_acre",
+    "crops": [
+        "banana",
+        "cotton",
+        "groundnut",
+        "maize",
+        "onion",
+        "rice",
+        "soyabean",
+        "sugarcane",
+        "tomato",
+        "wheat"
+    ],
+    "number_of_crops": 10,
+    "number_of_areas": 33,
+    "year_range": {
+        "min": 1997,
+        "max": 2015
+    },
+    "models": {
+        "Random Forest": {
+            "MAE": 7.593727835970065,
+            "RMSE": 21.396306815707707,
+            "R2": 0.9315268084093157
+        },
+        "Gradient Boosting": {
+            "MAE": 9.632386538208518,
+            "RMSE": 23.74084555112979,
+            "R2": 0.9156984999058138
+        },
+        "Linear Regression": {
+            "MAE": 49.28263659456273,
+            "RMSE": 79.69426047231286,
+            "R2": 0.05005813662439762
+        }
+    },
+    "best_model": "Random Forest"
+}

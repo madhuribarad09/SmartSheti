@@ -1,0 +1,541 @@
+{% extends "base.html" %}
+{% block title %}AI Yield Prediction — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+.upload-zone {
+  border: 3px dashed var(--secondary);
+  border-radius: var(--radius-lg);
+  padding: 50px 20px;
+  text-align: center;
+  background: var(--accent);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.upload-zone:hover,.upload-zone.dragover {
+  border-color: var(--primary);
+  background: #D7EDD8;
+  transform: scale(1.01);
+}
+.upload-zone input[type="file"] { display: none; }
+
+.image-preview { display:none; position:relative; margin-top:14px; }
+.image-preview img {
+  width:100%; max-height:280px; object-fit:cover;
+  border-radius:var(--radius-md);
+  border:2px solid var(--secondary);
+}
+.preview-remove {
+  position:absolute; top:8px; right:8px;
+  background:var(--danger); color:#fff; border:none;
+  border-radius:50%; width:30px; height:30px;
+  cursor:pointer; font-size:1rem;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.ai-card {
+  background: linear-gradient(135deg, #1A237E, #1565C0);
+  color: #fff; border-radius: var(--radius-md);
+  padding: 20px; margin-bottom: 18px;
+}
+.ai-params { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.ai-param  {
+  background: rgba(255,255,255,0.12);
+  border-radius: 10px; padding: 12px;
+}
+.ai-param .lbl { font-size:0.7rem; opacity:0.8; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+.ai-param .val { font-weight:700; font-size:1rem; }
+
+.result-wrap { background:#fff; border:1px solid #EEF3EC; border-radius:var(--radius-lg); overflow:hidden; }
+.result-header { padding:22px; color:#fff; position:relative; overflow:hidden; }
+.result-header::after { content:"🌾"; position:absolute; right:-10px; bottom:-20px; font-size:8rem; opacity:.12; }
+.result-header.excellent { background:linear-gradient(135deg,#1B5E20,#2E7D32); }
+.result-header.good      { background:linear-gradient(135deg,#2E7D32,#388E3C); }
+.result-header.average   { background:linear-gradient(135deg,#E65100,#F57C00); }
+.result-header.poor      { background:linear-gradient(135deg,#B71C1C,#C62828); }
+.yield-big  { font-family:var(--font-display); font-size:3rem; font-weight:700; line-height:1; }
+.yield-unit { font-size:0.85rem; opacity:.85; margin-top:4px; }
+
+.yield-bar-track { height:10px; background:rgba(255,255,255,.2); border-radius:100px; overflow:hidden; margin-top:12px; }
+.yield-bar-fill  { height:100%; background:#fff; border-radius:100px; transition:width 1.2s ease; width:0%; }
+.yield-bar-labels{ display:flex; justify-content:space-between; font-size:.7rem; opacity:.8; margin-top:5px; }
+
+.rev-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:14px; }
+@media (max-width:500px) { .rev-grid { grid-template-columns:1fr; } }
+.rev-card  { background:var(--cream); border-radius:10px; padding:12px; text-align:center; }
+.rev-label { font-size:.7rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px; }
+.rev-val   { font-family:var(--font-display); font-size:1.2rem; font-weight:700; }
+
+.tips-section { padding:14px 16px; border-top:1px solid #EEF3EC; }
+.tip-row {
+  display:flex; gap:10px; align-items:flex-start;
+  padding:8px 0; border-top:1px dashed #EEF3EC;
+  font-size:0.85rem; color:var(--ink);
+}
+.tip-num {
+  width:20px; height:20px; border-radius:50%;
+  background:var(--primary); color:#fff;
+  font-size:.68rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+
+.analyzing-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.65); z-index:9999;
+  flex-direction:column; gap:16px;
+  align-items:center; justify-content:center; color:#fff;
+}
+.analyzing-overlay.show { display:flex; }
+.a-spinner {
+  width:60px; height:60px;
+  border:5px solid rgba(255,255,255,.25);
+  border-top-color:#fff; border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+
+.mode-toggle { display:flex; gap:8px; margin-bottom:22px; }
+.mode-btn {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  gap:8px; padding:11px;
+  border:1.5px solid #DCE8DC; border-radius:10px;
+  background:#fff; font-family:var(--font-body);
+  font-size:.88rem; font-weight:700; cursor:pointer; color:var(--ink-soft);
+  transition:all .2s; text-decoration:none;
+}
+.mode-btn:hover,.mode-btn.active { background:var(--accent); border-color:var(--primary); color:var(--primary-dark); }
+
+.step-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+.step-card { background:var(--accent); border-radius:10px; padding:12px; }
+.step-card .sn { font-weight:700; font-size:.85rem; margin-bottom:3px; }
+.step-card .sd { font-size:.78rem; color:var(--ink-soft); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <main class="dash-main">
+
+    <!-- Analyzing Overlay -->
+    <div class="analyzing-overlay" id="overlay">
+      <div class="a-spinner"></div>
+      <div style="font-size:1.1rem;font-weight:700;">🤖 AI is analyzing your field...</div>
+      <div style="font-size:.88rem;opacity:.85;">Estimating soil quality, crop health, irrigation...</div>
+      <div style="font-size:.8rem;opacity:.7;margin-top:4px;">Please wait 10-15 seconds</div>
+    </div>
+
+    <div class="dash-topbar">
+      <h1>🤖 AI Yield Prediction</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+      <a href="{{ url_for('yield_pred.yield_prediction') }}" class="mode-btn">
+        <i class="fas fa-sliders-h"></i> Manual Mode
+      </a>
+      <button class="mode-btn active" style="cursor:default;">
+        <i class="fas fa-camera"></i> AI Photo Mode
+      </button>
+    </div>
+
+    <!-- Info banner -->
+    <div style="background:linear-gradient(135deg,#1A237E,#1565C0);
+                color:#fff;border-radius:14px;padding:16px 20px;
+                margin-bottom:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div style="font-size:2rem;">🤖</div>
+      <div>
+        <div style="font-weight:700;font-size:.95rem;">Upload a field photo — AI does the rest</div>
+        <div style="font-size:.82rem;opacity:.9;margin-top:2px;">
+          AI reads your crop image and automatically estimates soil quality,
+          irrigation level, crop health and then predicts your yield!
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+
+      <!-- LEFT: Upload -->
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="margin-bottom:6px;">📸 Upload Your Crop / Field Photo</h2>
+          <p style="font-size:.88rem;color:var(--ink-soft);margin-bottom:18px;">
+            A clear photo of crop rows or affected leaves works best.
+          </p>
+
+          <form method="POST" action="{{ url_for('yield_pred.yield_ai_mode') }}"
+                enctype="multipart/form-data" id="ai-form">
+
+            <div class="form-group">
+              <label style="font-weight:700;font-size:.85rem;display:block;margin-bottom:8px;">
+                🌾 Select your crop first
+              </label>
+              <select name="crop" class="form-control">
+                <option value="Select">🌱 Select</option>
+                {% for key, info in crops.items() %}
+                <option value="{{ key }}">{{ info.icon }} {{ key.title() }}</option>
+                {% endfor %}
+                <option value="other">🌱 Other</option>
+              </select>
+            </div>
+
+            <!-- Upload / Camera -->
+            <div style="display:flex;gap:10px;margin-bottom:12px;">
+              <button type="button" class="btn btn-primary btn-sm"
+                      onclick="showUpload()" id="btn-up"
+                      style="flex:1;justify-content:center;">
+                <i class="fas fa-upload"></i> Upload Photo
+              </button>
+              <button type="button" class="btn btn-outline btn-sm"
+                      onclick="showCam()" id="btn-cam"
+                      style="flex:1;justify-content:center;">
+                <i class="fas fa-camera"></i> Take Photo
+              </button>
+            </div>
+
+            <div id="upload-section">
+              <div class="upload-zone" id="upload-zone"
+                   onclick="document.getElementById('field-img').click()">
+                <input type="file" name="field_image" id="field-img"
+                       accept="image/jpeg,image/jpg,image/png,image/webp"
+                       onchange="previewImg(this)">
+                <div style="font-size:3rem;margin-bottom:10px;">🌿</div>
+                <div style="font-weight:700;color:var(--primary-dark);font-size:1rem;">
+                  Click to upload field photo
+                </div>
+                <div style="font-size:.82rem;color:var(--ink-soft);margin-top:6px;">
+                  Photo of crop rows, leaves, or field view
+                </div>
+                <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+                  <span class="badge badge-green">JPG</span>
+                  <span class="badge badge-green">PNG</span>
+                  <span class="badge badge-green">Max 10MB</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="cam-section" style="display:none;">
+              <div style="position:relative;border-radius:var(--radius-md);overflow:hidden;background:#000;">
+                <video id="cam-video" autoplay playsinline
+                       style="width:100%;max-height:280px;object-fit:cover;display:block;"></video>
+                <div style="position:absolute;bottom:14px;left:0;right:0;
+                            display:flex;gap:10px;justify-content:center;">
+                  <button type="button" onclick="captureCam()"
+                          style="background:var(--primary);color:#fff;border:none;
+                                 border-radius:100px;padding:11px 24px;
+                                 font-weight:700;cursor:pointer;">
+                    <i class="fas fa-camera"></i> Capture
+                  </button>
+                  <button type="button" onclick="stopCam();showUpload();"
+                          style="background:rgba(0,0,0,.5);color:#fff;border:none;
+                                 border-radius:100px;padding:11px 18px;
+                                 font-weight:700;cursor:pointer;">✕</button>
+                </div>
+              </div>
+              <canvas id="cam-canvas" style="display:none;"></canvas>
+            </div>
+
+            <div class="image-preview" id="img-preview">
+              <img id="preview-img" src="" alt="Field preview">
+              <button type="button" class="preview-remove" onclick="removeImg()">✕</button>
+            </div>
+
+            {% if error %}
+            <div class="flash flash-error" style="margin-top:12px;">
+              <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-block"
+                    style="margin-top:14px;" id="analyze-btn" disabled>
+              <i class="fas fa-magic"></i> Analyze Field & Predict Yield
+            </button>
+          </form>
+        </div>
+
+        <!-- Tips -->
+        <div class="card" style="background:#E8F5E9;border:1px solid #C8E6C9;">
+          <h3 style="margin-bottom:12px;color:var(--primary-dark);">📷 Tips for best AI results</h3>
+          {% for tip in [
+            ('✅','Wide field view shows multiple crop rows — better assessment'),
+            ('✅','Leaf color helps AI estimate nitrogen and crop health'),
+            ('✅','Take photo in daylight for clearest results'),
+            ('✅','Include visible soil for moisture and quality estimation'),
+            ('⚡','Select your crop above first for better AI context'),
+          ] %}
+          <div style="display:flex;gap:8px;font-size:.85rem;padding:5px 0;">
+            <span>{{ tip[0] }}</span><span>{{ tip[1] }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div>
+        {% if yield_result and ai_result %}
+
+        <!-- Analyzed image -->
+        {% if image_b64 %}
+        <div class="card" style="padding:12px;margin-bottom:16px;">
+          <div style="font-size:.72rem;color:var(--ink-soft);margin-bottom:6px;
+                      text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
+            📸 Analyzed field image
+          </div>
+          <img src="data:image/jpeg;base64,{{ image_b64 }}"
+               style="width:100%;max-height:220px;object-fit:cover;
+                      border-radius:10px;border:2px solid var(--secondary);" alt="Field">
+        </div>
+        {% endif %}
+
+        <!-- AI Analysis summary -->
+        <div class="ai-card">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="font-size:1.4rem;">🤖</div>
+            <div>
+              <div style="font-weight:700;font-size:.95rem;">AI field analysis</div>
+              <div style="font-size:.75rem;opacity:.8;">
+                Confidence: {{ ai_result.get('confidence','Medium') }} &nbsp;|&nbsp;
+                Stage: {{ ai_result.get('growth_stage','Unknown') }}
+              </div>
+            </div>
+            <span style="margin-left:auto;background:rgba(255,255,255,.2);
+                         border-radius:100px;padding:4px 12px;font-size:.78rem;font-weight:700;">
+              {{ ai_result.get('crop_health','Good') }}
+            </span>
+          </div>
+          <div class="ai-params">
+            <div class="ai-param">
+              <div class="lbl">🌱 Soil quality</div>
+              <div class="val">{{ ai_result.get('soil_quality',7) }}/10</div>
+            </div>
+            <div class="ai-param">
+              <div class="lbl">💧 Irrigation</div>
+              <div class="val">{{ ai_result.get('irrigation',70)|int }}%</div>
+            </div>
+            <div class="ai-param">
+              <div class="lbl">💊 Fertilizer</div>
+              <div class="val">{{ ai_result.get('fertilizer_use',70)|int }}%</div>
+            </div>
+            <div class="ai-param">
+              <div class="lbl">🍃 Est. nitrogen</div>
+              <div class="val">{{ ai_result.get('nitrogen_estimate',80)|int }} kg/ha</div>
+            </div>
+          </div>
+          {% if ai_result.get('visible_issues') and ai_result.get('visible_issues') != 'None' %}
+          <div style="margin-top:10px;background:rgba(255,255,255,.1);
+                      border-radius:8px;padding:10px 12px;font-size:.82rem;">
+            ⚠️ {{ ai_result.get('visible_issues') }}
+          </div>
+          {% endif %}
+          {% if ai_result.get('notes') %}
+          <div style="margin-top:8px;font-size:.78rem;opacity:.75;">
+            📝 {{ ai_result.get('notes') }}
+          </div>
+          {% endif %}
+          <div style="margin-top:10px;font-size:.72rem;opacity:.65;">
+            AI estimates based on image analysis. Use Manual Mode for precise measurements.
+          </div>
+        </div>
+
+        <!-- Yield result -->
+        <div class="result-wrap">
+          <div class="result-header {{ yield_result.rating.class }}">
+            <div style="font-size:.75rem;opacity:.8;text-transform:uppercase;
+                        letter-spacing:.05em;margin-bottom:6px;">
+              {{ yield_result.rating.emoji }} AI predicted yield — {{ yield_result.rating.label }}
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">
+              <div>
+                <div class="yield-big">{{ yield_result.predicted_yield }}</div>
+                <div class="yield-unit">{{ yield_result.unit }} — {{ yield_result.icon }} {{ yield_result.crop_name }}</div>
+              </div>
+              <span style="margin-left:auto;background:rgba(255,255,255,.2);
+                           padding:5px 14px;border-radius:100px;font-weight:700;font-size:.82rem;">
+                {{ yield_result.yield_pct }}% of max
+              </span>
+            </div>
+            <div class="yield-bar-track">
+              <div class="yield-bar-fill" id="y-bar" data-pct="{{ yield_result.yield_pct }}"></div>
+            </div>
+            <div class="yield-bar-labels">
+              <span>Min {{ yield_result.min_yield }}</span>
+              <span>{{ yield_result.predicted_yield }}</span>
+              <span>Max {{ yield_result.max_yield }}</span>
+            </div>
+          </div>
+
+          <div class="rev-grid">
+            <div class="rev-card">
+              <div class="rev-label">💰 Gross revenue</div>
+              <div class="rev-val" style="color:#2E7D32;">₹{{ "{:,}".format(yield_result.revenue_est) }}</div>
+            </div>
+            <div class="rev-card">
+              <div class="rev-label">💸 Est. cost</div>
+              <div class="rev-val" style="color:#C62828;">₹{{ "{:,}".format(yield_result.cost_est) }}</div>
+            </div>
+            <div class="rev-card">
+              <div class="rev-label">📈 Net profit</div>
+              <div class="rev-val" style="color:#1565C0;">₹{{ "{:,}".format(yield_result.profit_est) }}</div>
+            </div>
+          </div>
+
+          <div class="tips-section">
+            <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;
+                        letter-spacing:.05em;color:var(--ink-soft);margin-bottom:10px;">
+              How to improve your yield
+            </div>
+            {% for tip in yield_result.tips %}
+            <div class="tip-row">
+              <div class="tip-num">{{ loop.index }}</div>
+              <span>{{ tip }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div style="margin-top:14px;text-align:center;">
+          <a href="{{ url_for('yield_pred.yield_prediction') }}" class="btn btn-outline btn-sm">
+            <i class="fas fa-sliders-h"></i> Switch to Manual Mode for precise inputs
+          </a>
+        </div>
+
+        {% elif image_b64 and error %}
+        <div class="card">
+          <img src="data:image/jpeg;base64,{{ image_b64 }}"
+               style="width:100%;max-height:220px;object-fit:cover;
+                      border-radius:10px;margin-bottom:12px;" alt="Field">
+          <div class="flash flash-error">
+            <i class="fas fa-exclamation-circle"></i> {{ error }}
+          </div>
+        </div>
+
+        {% else %}
+        <div class="card" style="text-align:center;padding:40px 22px;margin-bottom:18px;">
+          <div style="font-size:4rem;margin-bottom:14px;">🤖</div>
+          <h2 style="margin-bottom:8px;">Upload a field photo</h2>
+          <p style="font-size:.9rem;color:var(--ink-soft);max-width:300px;margin:0 auto 20px;">
+            AI will analyze your field image and predict yield — no manual input needed!
+          </p>
+          <div class="step-grid" style="max-width:340px;margin:0 auto;text-align:left;">
+            <div class="step-card"><div class="sn">📸 Step 1</div><div class="sd">Upload or take a field photo</div></div>
+            <div class="step-card"><div class="sn">🤖 Step 2</div><div class="sd">AI reads crop health and soil</div></div>
+            <div class="step-card"><div class="sn">📊 Step 3</div><div class="sd">All parameters auto-estimated</div></div>
+            <div class="step-card"><div class="sn">🌾 Step 4</div><div class="sd">Get yield and profit estimate</div></div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let camStream = null;
+
+function showUpload() {
+  document.getElementById('upload-section').style.display = 'block';
+  document.getElementById('cam-section').style.display    = 'none';
+  document.getElementById('btn-up').className  = 'btn btn-primary btn-sm';
+  document.getElementById('btn-cam').className = 'btn btn-outline btn-sm';
+  stopCam();
+}
+
+function showCam() {
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('cam-section').style.display    = 'block';
+  document.getElementById('btn-cam').className = 'btn btn-primary btn-sm';
+  document.getElementById('btn-up').className  = 'btn btn-outline btn-sm';
+  startCam();
+}
+
+async function startCam() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }
+    });
+    document.getElementById('cam-video').srcObject = camStream;
+  } catch (e) {
+    alert('Camera not available. Please use Upload Photo.');
+    showUpload();
+  }
+}
+
+function stopCam() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+}
+
+function captureCam() {
+  const video = document.getElementById('cam-video');
+  const canvas = document.getElementById('cam-canvas');
+  canvas.width  = video.videoWidth  || 1280;
+  canvas.height = video.videoHeight || 720;
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(blob => {
+    document.getElementById('preview-img').src           = URL.createObjectURL(blob);
+    document.getElementById('img-preview').style.display = 'block';
+    const file = new File([blob], 'field.jpg', { type: 'image/jpeg' });
+    const dt   = new DataTransfer(); dt.items.add(file);
+    document.getElementById('field-img').files            = dt.files;
+    document.getElementById('analyze-btn').disabled       = false;
+    document.getElementById('cam-section').style.display  = 'none';
+    stopCam(); showUpload();
+  }, 'image/jpeg', 0.9);
+}
+
+function previewImg(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 10*1024*1024) { alert('File too large! Max 10MB.'); input.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src           = e.target.result;
+    document.getElementById('img-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+    document.getElementById('analyze-btn').disabled      = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImg() {
+  document.getElementById('field-img').value            = '';
+  document.getElementById('img-preview').style.display  = 'none';
+  document.getElementById('upload-zone').style.display  = 'block';
+  document.getElementById('analyze-btn').disabled       = true;
+  showUpload();
+}
+
+document.getElementById('ai-form').addEventListener('submit', function(e) {
+  if (!document.getElementById('field-img').files[0]) {
+    e.preventDefault(); alert('Please upload or capture a field photo first.'); return;
+  }
+  document.getElementById('overlay').classList.add('show');
+});
+
+const zone = document.getElementById('upload-zone');
+if (zone) {
+  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer(); dt.items.add(file);
+      const inp = document.getElementById('field-img');
+      inp.files = dt.files; previewImg(inp);
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const bar = document.getElementById('y-bar');
+  if (bar) setTimeout(() => bar.style.width = bar.dataset.pct + '%', 300);
+});
+
+window.addEventListener('beforeunload', stopCam);
+</script>
+{% endblock %}

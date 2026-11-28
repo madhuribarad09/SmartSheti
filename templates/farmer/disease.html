@@ -1,0 +1,993 @@
+{% extends "base.html" %}
+{% block title %}Plant Disease Detection — SmartSheti AI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .upload-zone {
+    border: 3px dashed var(--secondary);
+    border-radius: var(--radius-lg);
+    padding: 50px 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: var(--accent);
+    position: relative;
+  }
+
+  .upload-zone:hover,
+  .upload-zone.dragover {
+    border-color: var(--primary);
+    background: #D7EDD8;
+    transform: scale(1.01);
+  }
+
+  .upload-zone input[type="file"] {
+  display: none;
+  }
+
+  .upload-zone {
+  cursor: pointer;
+}
+
+  .upload-icon {
+    font-size: 3.5rem;
+    margin-bottom: 14px;
+  }
+
+  .upload-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin-bottom: 6px;
+  }
+
+  .upload-hint {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  .upload-formats {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .format-badge {
+    background: #fff;
+    border: 1px solid var(--secondary);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+
+  .image-preview {
+    display: none;
+    position: relative;
+    margin-top: 16px;
+  }
+
+  .image-preview img {
+    width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--secondary);
+    background: #f5f5f5;
+  }
+
+  .preview-remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .disease-banner {
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .disease-banner.diseased {
+    background: linear-gradient(135deg, #B71C1C, #C62828);
+    color: #fff;
+  }
+
+  .disease-banner.healthy {
+    background: linear-gradient(135deg, #1B5E20, #2E7D32);
+    color: #fff;
+  }
+
+  .disease-banner.unknown {
+    background: linear-gradient(135deg, #E65100, #F57C00);
+    color: #fff;
+  }
+
+  .disease-banner::after {
+    content: "🌿";
+    position: absolute;
+    right: -10px;
+    bottom: -20px;
+    font-size: 8rem;
+    opacity: 0.1;
+    pointer-events: none;
+  }
+
+  .disease-name {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+
+  .disease-meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .d-badge {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .detail-section {
+    background: #fff;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 20px;
+    margin-bottom: 16px;
+    border-left: 5px solid;
+  }
+
+  .detail-section.symptoms {
+    border-color: #F9A825;
+  }
+
+  .detail-section.treatment-chem {
+    border-color: #C62828;
+  }
+
+  .detail-section.treatment-org {
+    border-color: #2E7D32;
+  }
+
+  .detail-section.prevention {
+    border-color: #1565C0;
+  }
+
+  .detail-section.action {
+    border-color: #6A1B9A;
+  }
+
+  .detail-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .detail-text {
+    font-size: 0.9rem;
+    color: var(--ink);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .risk-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  @media (max-width: 600px) {
+    .risk-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .risk-card {
+    background: #fff;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .risk-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+
+  .risk-value {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .risk-high {
+    color: #C62828;
+  }
+
+  .risk-medium {
+    color: #F9A825;
+  }
+
+  .risk-low {
+    color: #2E7D32;
+  }
+
+  .ref-disease {
+    background: #fff;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 18px;
+    margin-bottom: 14px;
+    border-left: 4px solid var(--secondary);
+  }
+
+  .ref-disease h4 {
+    color: var(--primary-dark);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+  }
+
+  .ref-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  .ref-tag.symptom {
+    background: #FFF8E1;
+    color: #F9A825;
+  }
+
+  .ref-tag.treat {
+    background: #FFEBEE;
+    color: #C62828;
+  }
+
+  .ref-tag.prevent {
+    background: #E8F5E9;
+    color: #2E7D32;
+  }
+
+  .analyzing-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    color: #fff;
+  }
+
+  .analyzing-overlay.show {
+    display: flex;
+  }
+
+  .analyzing-spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  /* ── Compact reference accordion ─────────────────────────── */
+  .ref-crop-group {
+    margin-bottom: 12px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    background: #fff;
+  }
+
+  .ref-crop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    cursor: pointer;
+    background: var(--accent);
+    user-select: none;
+  }
+
+  .ref-crop-header:hover {
+    background: #D7EDD8;
+  }
+
+  .ref-crop-header h4 {
+    margin: 0;
+    color: var(--primary-dark);
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ref-crop-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: #fff;
+    border-radius: 100px;
+    padding: 2px 10px;
+  }
+
+  .ref-chevron {
+    transition: transform 0.2s ease;
+    font-size: 0.85rem;
+    color: var(--primary-dark);
+  }
+
+  .ref-crop-header.open .ref-chevron {
+    transform: rotate(180deg);
+  }
+
+  .ref-crop-body {
+    display: none;
+    padding: 12px 14px;
+  }
+
+  .ref-crop-body.open {
+    display: block;
+  }
+
+  .ref-disease {
+    padding: 0;
+    border-left: none;
+    box-shadow: none;
+    border: 1px solid #E5EAE5;
+    margin-bottom: 8px;
+  }
+
+  .ref-disease-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+
+  .ref-disease-header:hover {
+    background: #FAFCFA;
+  }
+
+  .ref-disease-header h4 {
+    margin: 0;
+    font-size: 0.88rem;
+  }
+
+  .ref-disease-body {
+    display: none;
+    padding: 0 14px 14px;
+  }
+
+  .ref-disease-body.open {
+    display: block;
+  }
+
+  .ref-disease-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .ref-disease-row:last-child {
+    margin-bottom: 0;
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar">
+      <h1>🌿 Plant Disease Detection</h1>
+      <div class="user-chip">
+        <div class="avatar">{{ current_user.full_name[0] }}</div>
+        {{ current_user.full_name }}
+      </div>
+    </div>
+
+    <!-- Analyzing Overlay -->
+    <div class="analyzing-overlay" id="analyzingOverlay">
+      <div class="analyzing-spinner"></div>
+      <div style="font-size:1.1rem;font-weight:700;">🔬 Analyzing your crop image...</div>
+      <div style="font-size:0.88rem;opacity:0.85;">AI is detecting diseases. Please wait 5-10 seconds.</div>
+    </div>
+
+    <div class="grid-2">
+
+      <!-- ═══════════════════════════════════════
+           LEFT COLUMN — Upload Form (always shown)
+      ═══════════════════════════════════════ -->
+      <div>
+        <div class="card" style="margin-bottom:20px;">
+          <h2 style="margin-bottom:6px;">📸 Upload Crop Leaf Image</h2>
+          <p style="font-size:0.88rem;color:var(--ink-soft);margin-bottom:20px;">
+            Take a clear, close-up photo of the affected leaf and upload it.
+            Our AI will detect diseases and suggest treatment.
+          </p>
+
+          <form method="POST" action="{{ url_for('disease.disease_detection') }}" enctype="multipart/form-data"
+            id="disease-form">
+
+            <!-- Crop selector -->
+            <div class="form-group">
+              <label style="font-weight:700;font-size:0.85rem;display:block;margin-bottom:8px;">
+                🌾 Select Crop (Optional but recommended)
+              </label>
+              <select name="crop_name" class="form-control">
+                <option value="">-- Select crop for better accuracy --</option>
+                {% for crop in supported_crops %}
+                <option value="{{ crop }}" {{ 'selected' if crop==crop_name }}>
+                  {{ crop }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Upload / Camera Toggle Buttons -->
+            <div style="display:flex;gap:10px;margin-bottom:14px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="showUpload()" id="btn-upload"
+                style="flex:1;justify-content:center;">
+                <i class="fas fa-upload"></i> Upload Photo
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="showCamera()" id="btn-camera"
+                style="flex:1;justify-content:center;">
+                <i class="fas fa-camera"></i> Take Photo
+              </button>
+            </div>
+
+            <!-- Upload Zone -->
+            <div id="upload-section">
+              <div class="upload-zone" id="upload-zone" onclick="document.getElementById('leaf-image').click()">
+                <input type="file" name="leaf_image" id="leaf-image" accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onchange="previewImage(this)" style="display:none;">
+                <div class="upload-icon">🍃</div>
+                <div class="upload-title">Click or Drag & Drop Leaf Photo</div>
+                <div class="upload-hint">Take a clear close-up of the affected leaf in good lighting</div>
+                <div class="upload-formats">
+                  <span class="format-badge">JPG</span>
+                  <span class="format-badge">PNG</span>
+                  <span class="format-badge">WEBP</span>
+                  <span class="format-badge">Max 10MB</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera Section -->
+            <div id="camera-section" style="display:none;">
+              <div style="position:relative;border-radius:var(--radius-md);overflow:hidden;background:#000;">
+                <video id="camera-video" autoplay playsinline
+                  style="width:100%;max-height:300px;object-fit:cover;display:block;"></video>
+                <div style="position:absolute;bottom:14px;left:0;right:0;
+                            display:flex;gap:12px;justify-content:center;">
+                  <button type="button" onclick="capturePhoto()" style="background:var(--primary);color:#fff;border:none;
+                                 border-radius:100px;padding:12px 28px;font-weight:700;
+                                 font-size:0.95rem;cursor:pointer;
+                                 box-shadow:0 4px 14px rgba(0,0,0,0.3);">
+                    <i class="fas fa-camera"></i> Capture
+                  </button>
+                  <button type="button" onclick="stopCamera();showUpload();" style="background:rgba(0,0,0,0.5);color:#fff;border:none;
+                                 border-radius:100px;padding:12px 20px;
+                                 font-weight:700;cursor:pointer;">
+                    ✕ Cancel
+                  </button>
+                </div>
+              </div>
+              <canvas id="photo-canvas" style="display:none;"></canvas>
+            </div>
+
+            <!-- Image Preview -->
+            <div class="image-preview" id="image-preview">
+              <img id="preview-img" src="" alt="Leaf preview">
+              <button type="button" class="preview-remove" onclick="removeImage()">✕</button>
+            </div>
+
+            {% if error %}
+            <div class="flash flash-error" style="margin-top:14px;">
+              <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top:18px;" id="analyze-btn"
+              {{ 'disabled' if not result }}>
+              <i class="fas fa-microscope"></i> Analyze Disease
+            </button>
+          </form>
+        </div>
+
+        <!-- Photo Tips -->
+        <div class="card" style="background:#E8F5E9;border:1px solid #C8E6C9;">
+          <h3 style="margin-bottom:14px;color:var(--primary-dark);">📷 Tips for Best Results</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;align-items:flex-start;font-size:0.88rem;">
+              <span>✅</span><span><strong>Good lighting:</strong> Take photo in natural daylight or bright indoor
+                light.</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;font-size:0.88rem;">
+              <span>✅</span><span><strong>Close up:</strong> Leaf should fill most of the frame. Show affected area
+                clearly.</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;font-size:0.88rem;">
+              <span>✅</span><span><strong>In focus:</strong> Make sure the image is sharp and not blurry.</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;font-size:0.88rem;">
+              <span>✅</span><span><strong>Both sides:</strong> If possible, show both sides of the leaf.</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;font-size:0.88rem;">
+              <span>❌</span><span><strong>Avoid:</strong> Dark, blurry, or distant photos reduce accuracy.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+           RIGHT COLUMN — Results / Default state
+      ═══════════════════════════════════════ -->
+      <div>
+
+        {% if result %}
+
+        <!-- Analyzed image thumbnail -->
+        {% if image_b64 %}
+        <div class="card" style="margin-bottom:20px;padding:14px;">
+          <p style="font-size:0.78rem;color:var(--ink-soft);margin-bottom:8px;
+                    text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
+            Analyzed Image
+          </p>
+          <img src="data:image/jpeg;base64,{{ image_b64 }}" style="width:100%;max-height:280px;object-fit:contain;
+                      border-radius:10px;border:2px solid var(--secondary);" alt="Analyzed leaf">
+        </div>
+        {% endif %}
+
+        <!-- Disease banner -->
+        {% set is_healthy = not result.get('disease_detected', True) %}
+        {% set is_unsupported = result.get('supported') == False %}
+        <div class="disease-banner
+            {{ 'unknown' if is_unsupported else ('healthy' if is_healthy else 'diseased') }}">
+
+          {% if is_unsupported %}
+          <div style="font-size:0.78rem;opacity:0.8;text-transform:uppercase;
+                      letter-spacing:.05em;margin-bottom:6px;">
+            🤷 Not Identified
+          </div>
+          <div class="disease-name" style="font-size:1.3rem;line-height:1.4;">
+            {{ result.get('message', "We couldn't confidently analyze this photo.") }}
+          </div>
+          {% if result.get('crop_identified') and result.get('crop_identified') != 'Unknown' %}
+          <div style="font-size:0.85rem;opacity:0.85;margin-top:12px;">
+            🌿 Closest guess: {{ result.get('crop_identified') }}
+            &nbsp;·&nbsp; 🎯 {{ result.get('confidence', 'N/A') }} confidence
+          </div>
+          {% endif %}
+
+          {% else %}
+          <div style="font-size:0.78rem;opacity:0.8;text-transform:uppercase;
+                      letter-spacing:.05em;margin-bottom:6px;">
+            {{ '✅ Diagnosis Result' if is_healthy else '⚠️ Disease Detected' }}
+          </div>
+          <div class="disease-name">{{ result.get('disease_name', 'Unknown') }}</div>
+          {% if result.get('crop_identified') %}
+          <div style="font-size:0.88rem;opacity:0.85;margin-top:6px;">
+            🌿 Crop: {{ result.get('crop_identified') }}
+          </div>
+          {% endif %}
+          <div class="disease-meta">
+            <span class="d-badge">🎯 Confidence: {{ result.get('confidence', 'N/A') }}</span>
+            {% if not is_healthy %}
+            <span class="d-badge">⚡ Severity: {{ result.get('severity', 'N/A') }}</span>
+            <span class="d-badge">📊 Spread Risk: {{ result.get('spread_risk', 'N/A') }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        {% if is_unsupported %}
+        <!-- Friendly explanation card for unsupported / low-confidence results -->
+        <div class="card" style="background:#FFF3E0;border:1px solid #FFE0B2;margin-bottom:20px;">
+          <div style="font-weight:700;margin-bottom:8px;color:#E65100;">
+            💡 Why this happened
+          </div>
+          <p style="font-size:0.88rem;margin:0;line-height:1.6;">
+            Our AI is currently trained on a specific set of crops. If your
+            photo is of a plant outside that list, or the image quality made
+            it hard to be confident, we won't guess — we'd rather tell you
+            plainly than risk a wrong diagnosis. Try a clearer photo, select
+            your crop from the dropdown, or check back as we add support for
+            more crops.
+          </p>
+        </div>
+        {% endif %}
+
+        {% if not is_unsupported %}
+        <!-- Risk indicators -->
+        {% if not is_healthy %}
+        <div class="risk-grid">
+          <div class="risk-card">
+            <div class="risk-label">Severity</div>
+            <div class="risk-value
+              {{ 'risk-high'   if result.get('severity') == 'Severe'
+                 else 'risk-medium' if result.get('severity') == 'Moderate'
+                 else 'risk-low' }}">
+              {{ result.get('severity', '—') }}
+            </div>
+          </div>
+          <div class="risk-card">
+            <div class="risk-label">Spread Risk</div>
+            <div class="risk-value
+              {{ 'risk-high'   if result.get('spread_risk') == 'High'
+                 else 'risk-medium' if result.get('spread_risk') == 'Medium'
+                 else 'risk-low' }}">
+              {{ result.get('spread_risk', '—') }}
+            </div>
+          </div>
+          <div class="risk-card">
+            <div class="risk-label">Recovery Chance</div>
+            <div class="risk-value risk-low">
+              {{ result.get('recovery_chance', '—') }}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Immediate action -->
+        {% if result.get('immediate_action') %}
+        <div class="detail-section action">
+          <div class="detail-title">🚨 Immediate Action Required</div>
+          <p class="detail-text">{{ result.get('immediate_action') }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Symptoms -->
+        {% if result.get('symptoms_observed') %}
+        <div class="detail-section symptoms">
+          <div class="detail-title">🔍 Symptoms Observed in Your Image</div>
+          <p class="detail-text">{{ result.get('symptoms_observed') }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Chemical treatment -->
+        {% if result.get('treatment') and not is_healthy %}
+        <div class="detail-section treatment-chem">
+          <div class="detail-title">💊 Chemical Treatment</div>
+          <p class="detail-text">{{ result.get('treatment', {}).get('chemical', '—') }}</p>
+          {% if result.get('treatment', {}).get('spray_timing') %}
+          <p class="detail-text" style="margin-top:8px;">
+            ⏰ <strong>Spray timing:</strong>
+            {{ result.get('treatment', {}).get('spray_timing') }}
+          </p>
+          {% endif %}
+        </div>
+
+        <!-- Organic treatment -->
+        {% if result.get('treatment', {}).get('organic') %}
+        <div class="detail-section treatment-org">
+          <div class="detail-title">🌿 Organic / Natural Treatment</div>
+          <p class="detail-text">{{ result.get('treatment', {}).get('organic') }}</p>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Prevention -->
+        {% if result.get('prevention') %}
+        <div class="detail-section prevention">
+          <div class="detail-title">🛡️ Prevention for Next Season</div>
+          <p class="detail-text">{{ result.get('prevention') }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Cause -->
+        {% if result.get('possible_causes') %}
+        <div class="card" style="margin-bottom:16px;">
+          <div style="font-weight:700;margin-bottom:6px;">🔬 Possible Cause</div>
+          <p style="font-size:0.9rem;margin:0;">{{ result.get('possible_causes') }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Additional notes -->
+        {% if result.get('additional_notes') %}
+        <div class="card" style="background:#F8FBF8;margin-bottom:16px;">
+          <div style="font-weight:700;margin-bottom:6px;">📝 Additional Notes</div>
+          <p style="font-size:0.88rem;color:var(--ink-soft);margin:0;">
+            {{ result.get('additional_notes') }}
+          </p>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Analyze again -->
+        <a href="{{ url_for('disease.disease_detection') }}" class="btn btn-outline btn-block"
+          style="margin-bottom:20px;">
+          <i class="fas fa-redo"></i> Analyze Another Image
+        </a>
+
+        {% elif image_b64 and error %}
+        <!-- Image uploaded but error occurred -->
+        <div class="card">
+          <img src="data:image/jpeg;base64,{{ image_b64 }}" style="width:100%;max-height:250px;object-fit:contain;
+                      border-radius:10px;margin-bottom:14px;" alt="Uploaded leaf">
+          <div class="flash flash-error">
+            <i class="fas fa-exclamation-circle"></i> {{ error }}
+          </div>
+        </div>
+
+        {% else %}
+        <!-- Default / empty state -->
+        <div class="card" style="text-align:center;padding:40px 24px;margin-bottom:20px;">
+          <div style="font-size:4rem;margin-bottom:16px;">🔬</div>
+          <h3>How AI Disease Detection Works</h3>
+          <p style="font-size:0.9rem;">
+            Upload a photo of your crop leaf → Our AI analyzes it →
+            Get instant diagnosis with treatment advice.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;
+                      gap:12px;margin-top:20px;text-align:left;">
+            <div style="background:var(--accent);border-radius:10px;padding:14px;">
+              <div style="font-weight:700;margin-bottom:4px;">📸 Step 1</div>
+              <div style="font-size:0.82rem;">Take clear photo of affected leaf</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:14px;">
+              <div style="font-weight:700;margin-bottom:4px;">⬆️ Step 2</div>
+              <div style="font-size:0.82rem;">Upload or take photo here</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:14px;">
+              <div style="font-weight:700;margin-bottom:4px;">🤖 Step 3</div>
+              <div style="font-size:0.82rem;">AI analyses and detects disease</div>
+            </div>
+            <div style="background:var(--accent);border-radius:10px;padding:14px;">
+              <div style="font-weight:700;margin-bottom:4px;">💊 Step 4</div>
+              <div style="font-size:0.82rem;">Get treatment and prevention advice</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Common diseases reference -->
+        <div>
+          <h3 style="margin-bottom:16px;">📚 Common Crop Diseases Reference</h3>
+          <p style="font-size:0.8rem;color:var(--ink-soft);margin-top:-10px;margin-bottom:14px;">
+            Tap a crop to see its diseases. Tap a disease name for full treatment details.
+          </p>
+          {% for crop_key, diseases in common_diseases.items() %}
+          <div class="ref-crop-group">
+            <div class="ref-crop-header" onclick="toggleRefCrop('crop-{{ crop_key }}')" id="crop-{{ crop_key }}-header">
+              <h4>🌾 {{ crop_key | title }} Diseases <span class="ref-crop-count">{{ diseases|length }}</span></h4>
+              <span class="ref-chevron">▼</span>
+            </div>
+            <div class="ref-crop-body" id="crop-{{ crop_key }}-body">
+              {% for d in diseases %}
+              <div class="ref-disease">
+                <div class="ref-disease-header" onclick="toggleRefDisease('crop-{{ crop_key }}-d{{ loop.index0 }}')">
+                  <h4>{{ d.name }}</h4>
+                  <span class="ref-chevron" id="crop-{{ crop_key }}-d{{ loop.index0 }}-chevron">▼</span>
+                </div>
+                <div class="ref-disease-body" id="crop-{{ crop_key }}-d{{ loop.index0 }}-body">
+                  <div class="ref-disease-row">
+                    <span class="ref-tag symptom">Symptoms</span>
+                    <span>{{ d.symptoms }}</span>
+                  </div>
+                  <div class="ref-disease-row">
+                    <span class="ref-tag treat">Treatment</span>
+                    <span>{{ d.treatment }}</span>
+                  </div>
+                  <div class="ref-disease-row">
+                    <span class="ref-tag prevent">Prevention</span>
+                    <span>{{ d.prevention }}</span>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let cameraStream = null;
+
+  // Enable analyze button if image already loaded (e.g. after POST)
+  window.addEventListener('DOMContentLoaded', function () {
+    const preview = document.getElementById('preview-img');
+    if (preview && preview.src && preview.src !== window.location.href) {
+      document.getElementById('analyze-btn').disabled = false;
+    }
+  });
+
+  // ── Upload / Camera toggle ──────────────────────────────
+  function showUpload() {
+    document.getElementById('upload-section').style.display = 'block';
+    document.getElementById('camera-section').style.display = 'none';
+    document.getElementById('btn-upload').className = 'btn btn-primary btn-sm';
+    document.getElementById('btn-camera').className = 'btn btn-outline btn-sm';
+    document.getElementById('btn-upload').style.flex = '1';
+    document.getElementById('btn-camera').style.flex = '1';
+    stopCamera();
+  }
+
+  function showCamera() {
+    document.getElementById('upload-section').style.display = 'none';
+    document.getElementById('camera-section').style.display = 'block';
+    document.getElementById('btn-camera').className = 'btn btn-primary btn-sm';
+    document.getElementById('btn-upload').className = 'btn btn-outline btn-sm';
+    document.getElementById('btn-upload').style.flex = '1';
+    document.getElementById('btn-camera').style.flex = '1';
+    startCamera();
+  }
+
+  // ── Camera ───────────────────────────────────────────────
+  async function startCamera() {
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      document.getElementById('camera-video').srcObject = cameraStream;
+    } catch (err) {
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById('camera-video').srcObject = cameraStream;
+      } catch (e) {
+        alert('❌ Camera not available.\n\nPlease:\n1. Allow camera permission in browser\n2. Or use "Upload Photo" option instead.');
+        showUpload();
+      }
+    }
+  }
+
+  function stopCamera() {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      cameraStream = null;
+    }
+  }
+
+  function capturePhoto() {
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('photo-canvas');
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(function (blob) {
+      const url = URL.createObjectURL(blob);
+      document.getElementById('preview-img').src = url;
+      document.getElementById('image-preview').style.display = 'block';
+
+      const file = new File([blob], 'captured_leaf.jpg', { type: 'image/jpeg' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      document.getElementById('leaf-image').files = dt.files;
+
+      document.getElementById('analyze-btn').disabled = false;
+      document.getElementById('camera-section').style.display = 'none';
+      stopCamera();
+      showUpload();
+    }, 'image/jpeg', 0.9);
+  }
+
+  // ── File upload preview ──────────────────────────────────
+  function previewImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File too large! Please upload image smaller than 10MB.');
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      document.getElementById('preview-img').src = e.target.result;
+      document.getElementById('image-preview').style.display = 'block';
+      document.getElementById('upload-zone').style.display = 'none';
+      document.getElementById('analyze-btn').disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── Remove image ─────────────────────────────────────────
+  function removeImage() {
+    document.getElementById('leaf-image').value = '';
+    document.getElementById('image-preview').style.display = 'none';
+    document.getElementById('upload-zone').style.display = 'block';
+    document.getElementById('analyze-btn').disabled = true;
+    showUpload();
+  }
+
+  // ── Form submit ──────────────────────────────────────────
+  document.getElementById('disease-form').addEventListener('submit', function (e) {
+    const file = document.getElementById('leaf-image').files[0];
+    if (!file) {
+      e.preventDefault();
+      alert('Please upload or capture a leaf photo first.');
+      return;
+    }
+    document.getElementById('analyzingOverlay').classList.add('show');
+  });
+
+  // ── Drag and drop ────────────────────────────────────────
+  const zone = document.getElementById('upload-zone');
+  if (zone) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        const input = document.getElementById('leaf-image');
+        input.files = dt.files;
+        previewImage(input);
+      }
+    });
+  }
+
+  window.addEventListener('beforeunload', stopCamera);
+
+  // ── Common Diseases Reference — accordion ────────────────
+  function toggleRefCrop(id) {
+    const header = document.getElementById(id + '-header');
+    const body = document.getElementById(id + '-body');
+    if (!header || !body) return;
+    header.classList.toggle('open');
+    body.classList.toggle('open');
+  }
+
+  function toggleRefDisease(id) {
+    const chevron = document.getElementById(id + '-chevron');
+    const body = document.getElementById(id + '-body');
+    if (!body) return;
+    body.classList.toggle('open');
+    if (chevron) chevron.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+</script>
+{% endblock %}

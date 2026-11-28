@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Govt Schemes — SmartSheti AI{% endblock %}
+{% block body %}
+<div class="dash-shell">
+  {% include 'farmer/_sidebar.html' %}
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <main class="dash-main">
+    <button class="menu-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i></button>
+    <div class="dash-topbar"><h1>🏛️ Government Schemes</h1></div>
+    {% if schemes %}
+    <div class="grid-2">
+      {% for s in schemes %}
+      <div class="card scheme-card">
+        <h3>{{ s.title }}</h3>
+        <p>{{ s.description }}</p>
+        {% if s.link %}<a href="{{ s.link }}" target="_blank" class="btn btn-outline btn-sm"><i class="fas fa-external-link-alt"></i> Learn More</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card" style="max-width:400px;">
+      <div class="icon">🏛️</div>
+      <p>No schemes added yet. Check back soon!</p>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
